@@ -1,0 +1,144 @@
+# ActaDB
+
+## Purpose
+
+The store keeps records with a position, a recorded time, an event type and opaque payload bytes (`crates/actadb/src/record/event_record.rs`).
+An application reads with `query` and writes with `append` (`crates/actadb/src/store/query_events.rs`, `crates/actadb/src/store/append_events.rs`).
+It has no domain-specific event definitions or rules: the input is a type name and bytes (`crates/actadb/src/record/event.rs`, `crates/actadb/src/lib.rs`).
+
+## Public interface
+
+The public types are re-exported by `crates/actadb/src/lib.rs`:
+
+| Type | Meaning and defining file |
+|---|---|
+| `EventStore` | The storage file used by an application; `crates/actadb/src/store/event_store.rs`. |
+| `EventReader` | A separate read-only view used by tools; `crates/actadb/src/reader/event_reader.rs`. |
+| `Event` | Input event type and payload bytes; `crates/actadb/src/record/event.rs`. |
+| `EventRecord` | Stored position, recorded time, event type and payload bytes; `crates/actadb/src/record/event_record.rs`. |
+| `Query` | Sorted, unique event type names; `crates/actadb/src/query/query.rs`. |
+| `Selection` | Matching records and the token from the same read; `crates/actadb/src/query/selection.rs`, `crates/actadb/src/store/query_events.rs`. |
+| `ContextToken` | Opaque query and last store position, consumed by append; `crates/actadb/src/query/context_token.rs`, `crates/actadb/src/store/append_events.rs`. |
+| `Commit` | `Appended { first_position, last_position }` or `Conflict`; `crates/actadb/src/store/commit.rs`. |
+| `StoreError` | `Encoding(String)`, `Storage(String)`, `EmptyQuery` or `NoEvents`; `crates/actadb/src/store_error.rs`. |
+
+`EventStore` signatures, from `crates/actadb/src/store/event_store.rs`, `crates/actadb/src/store/query_events.rs` and `crates/actadb/src/store/append_events.rs`, respectively:
+
+```rust
+pub fn open(path: &Path) -> Result<EventStore, StoreError>
+pub fn query(&self, query: &Query) -> Result<Selection, StoreError>
+pub fn append(
+    &self,
+    events: Vec<Event>,
+    token: Option<ContextToken>,
+) -> Result<Commit, StoreError>
+```
+
+`open` opens or creates the file and both tables (`crates/actadb/src/store/event_store.rs`).
+`query` reads the matching records and their context in one read transaction (`crates/actadb/src/store/query_events.rs`).
+`append` checks an optional token and commits the batch, or returns a conflict without writing (`crates/actadb/src/store/append_events.rs`).
+
+`EventReader` signatures from `crates/actadb/src/reader/event_reader.rs`:
+
+```rust
+pub fn open(path: &Path) -> Result<EventReader, StoreError>
+pub fn records_after(
+    &self,
+    position: u64,
+    limit: usize,
+) -> Result<Vec<EventRecord>, StoreError>
+```
+
+`open` opens an existing file with redb's read-only open; a missing file is a storage error (`crates/actadb/src/reader/event_reader.rs`).
+`records_after` reads at most `limit` records strictly after `position`, ordered by position, without an event-type filter (`crates/actadb/src/store/read_records.rs`).
+Outside the crate a token cannot be constructed, its fields cannot be read, and it cannot be copied: its fields and constructor are restricted, it implements neither `Clone` nor `Copy`, and its `Debug` output hides its values (`crates/actadb/src/query/context_token.rs`).
+
+## Storage file
+
+Both open functions take the caller's path to one redb file; neither supplies a default path (`crates/actadb/src/store/event_store.rs`, `crates/actadb/src/reader/event_reader.rs`).
+
+| Table name | Key type | Value type | Definition |
+|---|---|---|---|
+| `records` | `u64` | `&[u8]` | `crates/actadb/src/store/records_table.rs` |
+| `type_index` | `(&str, u64)` | `()` | `crates/actadb/src/store/type_index_table.rs` |
+
+For each event, the writer inserts the encoded record under its position and inserts `(event_type, position) -> ()` in the index (`crates/actadb/src/store/write_records.rs`).
+Both table writes use the single write transaction opened and committed by `append` (`crates/actadb/src/store/append_events.rs`).
+For redb's transaction commit and abort semantics, see the [redb write transaction documentation](https://docs.rs/redb/latest/redb/struct.WriteTransaction.html).
+
+## Example of the stored data
+
+Consider one append to an empty store of `GoodsReceived`, `StockReserved`, `GoodsReceived`, with payloads `P1`, `P2`, `P3` and store-assigned time `R` (`crates/actadb/src/store/append_events.rs`, `crates/actadb/src/store/write_records.rs`).
+The record values below are shown before postcard encoding, in the field order of `crates/actadb/src/record/event_record.rs`; encoding is in `crates/actadb/src/record/encoding.rs`.
+
+| `records` key | Decoded value: position, recorded_at, event_type, payload |
+|---|---|
+| `1` | `(1, R, "GoodsReceived", P1)` |
+| `2` | `(2, R, "StockReserved", P2)` |
+| `3` | `(3, R, "GoodsReceived", P3)` |
+
+| `type_index` key | Value |
+|---|---|
+| `("GoodsReceived", 1)` | `()` |
+| `("GoodsReceived", 3)` | `()` |
+| `("StockReserved", 2)` | `()` |
+
+Position-ordered record reads are exercised in `crates/actadb/src/reader/tests_event_reader.rs::reads_all_types_in_position_order`.
+For the index's tuple-key ordering by event type and then position, see redb's [key comparison documentation](https://docs.rs/redb/latest/redb/trait.Key.html) and [tuple key implementation](https://docs.rs/crate/redb/latest/source/src/tuple_types.rs).
+
+## Record encoding
+
+`crates/actadb/src/record/encoding.rs` encodes and decodes the record with postcard.
+`recorded_at` is milliseconds since the Unix epoch in UTC (`crates/actadb/src/record/event_record.rs`, `crates/actadb/src/store/clock.rs`).
+Its four fields occur in this order (`crates/actadb/src/record/event_record.rs`):
+
+| Field | Type | Bytes in the worked example |
+|---|---|---|
+| `position` | `u64` | `01`: position 1. |
+| `recorded_at` | `i64` | `04`: signed recorded time 2. |
+| `event_type` | `String` | `01 41`: one byte of text, ASCII `A`. |
+| `payload` | `Vec<u8>` | `01 FF`: one payload byte, `FF`. |
+
+The example is `EventRecord { position: 1, recorded_at: 2, event_type: "A".into(), payload: vec![0xFF] }`, with the six bytes `01 04 01 41 01 FF`, fixed by `crates/actadb/src/record/tests_encoding.rs::encoding_matches_the_six_literal_bytes` and decoded by `crates/actadb/src/record/tests_encoding.rs::decoding_the_six_literal_bytes_returns_the_record`.
+The store passes payload bytes through without interpreting them (`crates/actadb/src/store/write_records.rs`, `crates/actadb/src/record/encoding.rs`).
+
+## Steps of a query
+
+1. Reject an empty query with `StoreError::EmptyQuery` (`crates/actadb/src/store/query_events.rs`).
+2. Begin one read transaction and open `records` (`crates/actadb/src/store/query_events.rs`).
+3. Read the last position from the records table, or 0 when empty (`crates/actadb/src/store/read_records.rs`).
+4. Open `type_index`; read the positions for exactly the requested types and sort them by position (`crates/actadb/src/store/query_events.rs`, `crates/actadb/src/store/read_by_type.rs`).
+5. Fetch and decode the records at those positions (`crates/actadb/src/store/read_records.rs`, `crates/actadb/src/record/encoding.rs`).
+6. Return those records and a token holding the query and the last position from this transaction (`crates/actadb/src/store/query_events.rs`, `crates/actadb/src/query/context_token.rs`).
+
+## Steps of an append
+
+1. Reject an empty event list with `StoreError::NoEvents` (`crates/actadb/src/store/append_events.rs`).
+2. Begin one write transaction and open both tables (`crates/actadb/src/store/append_events.rs`).
+3. With a token, check the index for a queried type after its position, without decoding records; if found, return `Commit::Conflict` before writing anything (`crates/actadb/src/store/append_events.rs`, `crates/actadb/src/store/read_by_type.rs`).
+4. Read the store clock once for `recorded_at`; allocate consecutive positions after the last stored position (`crates/actadb/src/store/clock.rs`, `crates/actadb/src/store/append_events.rs`, `crates/actadb/src/store/write_records.rs`).
+5. For each event, encode and insert its record, then insert its type-index entry in that transaction (`crates/actadb/src/store/write_records.rs`, `crates/actadb/src/record/encoding.rs`).
+6. Commit the transaction and return `Commit::Appended` with its first and last positions (`crates/actadb/src/store/append_events.rs`).
+
+## Guarantees and their tests
+
+| Guarantee | Test file and function, or coverage gap |
+|---|---|
+| Positions start at 1 and increase by 1 across appends. | `crates/actadb/src/store/tests_storage.rs::one_write_stores_two_records_in_order_at_time_1000`; `crates/actadb/src/store/tests_storage.rs::a_second_write_continues_at_position_three`. |
+| All events of one append are stored together. | **no test** of rollback after a partial write; the guarantee rests on the redb write transaction in `crates/actadb/src/store/append_events.rs` ([redb documentation](https://docs.rs/redb/latest/redb/struct.WriteTransaction.html)). |
+| A token conflicts and stores nothing after a new record of a queried type. | `crates/actadb/src/store/tests_append.rs::a_matching_record_after_the_query_conflicts_without_writing`. |
+| A token permits append after a record of an unrelated type. | `crates/actadb/src/store/tests_append.rs::an_unrelated_record_after_the_query_allows_append`. |
+| Appends at the same time with tokens of the same state store exactly one batch. | `crates/actadb/src/store/tests_append.rs::eight_concurrent_tokens_allow_one_append_and_seven_conflicts`. |
+| A query returns only its event types, ordered by position. | `crates/actadb/src/store/tests_query.rs::query_a_returns_positions_one_and_three`; `crates/actadb/src/store/tests_query.rs::query_a_and_c_returns_positions_one_three_and_four`. |
+| A type does not match the beginning of another type. | `crates/actadb/src/store/tests_type_index.rs::type_a_does_not_match_the_prefix_of_type_ab`. |
+| Records and index survive closing and reopening. | `crates/actadb/src/store/tests_storage.rs::reopening_keeps_all_three_records`; `crates/actadb/src/store/tests_type_index.rs::reopening_preserves_the_indexed_positions`. |
+| An empty query and an empty append are errors. | `crates/actadb/src/store/tests_query.rs::a_query_without_event_types_returns_empty_query`; `crates/actadb/src/store/tests_append.rs::empty_appends_with_and_without_a_token_store_nothing`. |
+| Encoded record bytes are fixed. | `crates/actadb/src/record/tests_encoding.rs::encoding_matches_the_six_literal_bytes`. |
+| Reader records are position-ordered, and reading leaves file bytes unchanged. | `crates/actadb/src/reader/tests_event_reader.rs::reads_all_types_in_position_order`; `crates/actadb/src/reader/tests_event_reader.rs::reading_leaves_the_storage_bytes_unchanged`. |
+| The reader does not create a file. | `crates/actadb/src/reader/tests_event_reader.rs::opening_a_missing_file_fails_without_creating_it`. |
+
+Run these tests from the workspace root:
+
+```sh
+cargo test -p actadb --locked
+```
