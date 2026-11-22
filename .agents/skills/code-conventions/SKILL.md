@@ -11,6 +11,7 @@ description: Use for any task that creates or changes files in this repository. 
 actadb/
   AGENTS.md
   .agents/skills/        skills for this repository
+  README.md              what ActaDB is, its crates, build and test, license
   Cargo.toml             one Cargo workspace
   Cargo.lock             committed
   LICENSE-APACHE         text of the Apache License, Version 2.0
