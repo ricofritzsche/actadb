@@ -6,6 +6,55 @@ The store keeps records with a position, a recorded time, an event type and opaq
 An application reads with `query` and writes with `append` (`crates/actadb/src/store/query_events.rs`, `crates/actadb/src/store/append_events.rs`).
 It has no domain-specific event definitions or rules: the input is a type name and bytes (`crates/actadb/src/record/event.rs`, `crates/actadb/src/lib.rs`).
 
+## Example
+
+The function `claim_name` stores a name only if no one has claimed it before.
+
+```rust,no_run
+use std::path::Path;
+
+use actadb::{Commit, Event, EventStore, Query, StoreError};
+
+#[derive(Debug, PartialEq)]
+enum Claim {
+    Claimed,
+    Taken,
+    NotProcessed,
+}
+
+fn claim_name(store: &EventStore, name: &str) -> Result<Claim, StoreError> {
+    let query = Query::event_types(["NameClaimed"]);
+    for _attempt in 1..=3 {
+        let selection = store.query(&query)?;
+        let taken = selection
+            .records
+            .iter()
+            .any(|record| record.payload == name.as_bytes());
+        if taken {
+            return Ok(Claim::Taken);
+        }
+        let event = Event {
+            event_type: "NameClaimed".to_string(),
+            payload: name.as_bytes().to_vec(),
+        };
+        match store.append(vec![event], Some(selection.token))? {
+            Commit::Appended { .. } => return Ok(Claim::Claimed),
+            Commit::Conflict => continue,
+        }
+    }
+    Ok(Claim::NotProcessed)
+}
+
+fn main() -> Result<(), StoreError> {
+    let store = EventStore::open(Path::new("events.redb"))?;
+    assert_eq!(claim_name(&store, "ada")?, Claim::Claimed);
+    assert_eq!(claim_name(&store, "ada")?, Claim::Taken);
+    Ok(())
+}
+```
+
+The query returns all `NameClaimed` records and a context token. The append with this token stores the event only if no `NameClaimed` record was stored after the query. Every `NameClaimed` record that another caller stores in between causes `Commit::Conflict`, also one for another name. After a conflict the function queries again, because its check must run on the new records. After 3 attempts it returns `NotProcessed`, and the caller can send the request again.
+
 ## Public interface
 
 The public types are re-exported by `crates/actadb/src/lib.rs`:
@@ -24,7 +73,7 @@ The public types are re-exported by `crates/actadb/src/lib.rs`:
 
 `EventStore` signatures, from `crates/actadb/src/store/event_store.rs`, `crates/actadb/src/store/query_events.rs` and `crates/actadb/src/store/append_events.rs`, respectively:
 
-```rust
+```rust,ignore
 pub fn open(path: &Path) -> Result<EventStore, StoreError>
 pub fn query(&self, query: &Query) -> Result<Selection, StoreError>
 pub fn append(
@@ -40,7 +89,7 @@ pub fn append(
 
 `EventReader` signatures from `crates/actadb/src/reader/event_reader.rs`:
 
-```rust
+```rust,ignore
 pub fn open(path: &Path) -> Result<EventReader, StoreError>
 pub fn records_after(
     &self,
