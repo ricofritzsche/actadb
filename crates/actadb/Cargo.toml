@@ -1,0 +1,17 @@
+[package]
+name = "actadb"
+version = "0.1.0"
+edition.workspace = true
+repository.workspace = true
+description = "An embedded, append-only event store in one file, with query and conditional append."
+
+[dependencies]
+redb = "5.0.0"
+serde = { version = "1", features = ["derive"] }
+postcard = { version = "1", default-features = false, features = ["alloc"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

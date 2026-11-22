@@ -36,3 +36,8 @@ cargo test --workspace --locked
 ## Dependencies
 
 One sentence per external crate, saying what it does for this repository. A new dependency is added here in the same task.
+
+- `serde` derives serialization and deserialization for stored event records.
+- `postcard` encodes and decodes stored event records as bytes.
+- `redb` persists encoded event records and their type index in transactional tables.
+- `tempfile` provides temporary directories for the tests of the store.
