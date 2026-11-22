@@ -1,4 +1,4 @@
-/// An event kept and returned by the store: the capability sets `event_type` and
+/// An event kept and returned by the store: the caller sets `event_type` and
 /// `payload`; the store sets `position` and `recorded_at` (milliseconds since the
 /// Unix epoch in UTC).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
