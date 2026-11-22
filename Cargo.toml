@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/actadb"]
+members = ["crates/actadb", "crates/actadb-inspect"]
 resolver = "3"
 
 [workspace.package]

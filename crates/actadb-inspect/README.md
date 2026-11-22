@@ -1,0 +1,31 @@
+# actadb-inspect
+
+`actadb-inspect` lists the records of an ActaDB storage file, one line per record. It opens the file with the read-only reader of `actadb` and does not change it. It knows no event type.
+
+## Use
+
+The command takes one argument, the path of the storage file:
+
+```sh
+cargo run -p actadb-inspect -- ./events.redb
+```
+
+Each line has 4 values separated by tabs: `position`, `recorded_at` as a number, the event type, and the payload as text. A payload that is valid MessagePack is shown as compact JSON, with the fields of a map in their stored order. Any other payload is shown as `hex:` followed by its bytes in lower-case hex. At the end the command prints `records=<number>` to standard error.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | The records are listed. |
+| 1 | The file cannot be read. The reason is printed to standard error as `inspect_failed error=<error>`. |
+| 2 | The command was called without an argument or with more than one. |
+
+## State of the storage file
+
+| Situation | Result |
+|---|---|
+| The file was closed cleanly | The records are listed |
+| A process has the file open with `EventStore` | Exit code 1: the file is locked |
+| The process that wrote the file was killed without a clean stop | Exit code 1: the file needs a repair, which a read-only open cannot do |
+
+After such a kill, opening the file once with `EventStore::open` and closing it cleanly makes the records readable again.

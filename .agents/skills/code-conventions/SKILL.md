@@ -21,11 +21,13 @@ actadb/
     check-structure.py   checks the file rules
   crates/
     actadb/              component crate: query, append, context token, storage
+    actadb-inspect/      tool crate: lists the records of a storage file
 ```
 
-There is 1 kind of crate.
+There are 2 kinds of crates.
 
 - **Component crates** are libraries without capabilities and without delivery. `actadb` is the only one. A component crate has no knowledge of the domain of an application.
+- **Tool crates** are executables that read stored data for a person. `actadb-inspect` is the only one. A tool crate uses the component crate only through its public interface.
 
 A further crate is added only when a task names it. A folder or a crate exists only when it holds code. Do not create empty modules or placeholders.
 
@@ -47,7 +49,7 @@ These rules are hard. A task that leaves a file over the limit or logic in a dec
 - Every `.rs` file has at most 200 lines, tests included. Split by concept, never by line count.
 - A file holds one type with its implementation, one operation, or one group of tests about one thing. Its name says what is in it.
 - `main.rs`, `lib.rs` and every `mod.rs` contain module declarations, `use` statements, attributes and re-exports only. No types, no functions, no constants, no tests.
-- No inline `#[cfg(test)] mod tests { … }` in a code file. Tests are separate files named `tests_<topic>.rs` in the folder of the code they test, declared from `mod.rs` as `#[cfg(test)] mod tests_<topic>;`. One aspect per test file.
+- No inline `#[cfg(test)] mod tests { … }` in a code file. Tests are separate files named `tests_<topic>.rs` in the folder of the code they test. They are declared as `#[cfg(test)] mod tests_<topic>;` in the `mod.rs` of that folder, or in `main.rs` or `lib.rs` when the folder is `src` itself. One aspect per test file.
 - Integration tests live under `crates/<crate>/tests/<name>/main.rs` plus submodules and follow the same limit.
 - Everything that a user of the crate does not need is `pub(crate)` or private.
 
