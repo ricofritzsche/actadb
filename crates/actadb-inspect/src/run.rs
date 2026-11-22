@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use actadb::EventReader;
 
+use crate::inspect_error::InspectError;
 use crate::record_line::record_line;
 
 /// Prints an existing file's records in batches without changing stored data.
@@ -15,7 +16,7 @@ pub fn run() -> ExitCode {
         return ExitCode::from(2);
     }
 
-    let inspect = || -> Result<u64, Box<dyn std::error::Error>> {
+    let inspect = || -> Result<u64, InspectError> {
         let started = Instant::now();
         let mut last_progress = started;
         let reader = EventReader::open(Path::new(&arguments[0]))?;
