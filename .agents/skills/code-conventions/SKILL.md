@@ -13,6 +13,8 @@ actadb/
   .agents/skills/        skills for this repository
   Cargo.toml             one Cargo workspace
   Cargo.lock             committed
+  LICENSE-APACHE         text of the Apache License, Version 2.0
+  LICENSE-MIT            text of the MIT license
   rust-toolchain.toml    pinned stable toolchain
   clippy.toml            lint settings for tests
   scripts/
