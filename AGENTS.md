@@ -1,0 +1,38 @@
+# actadb
+
+ActaDB is an embedded event store, built as a Rust library. It keeps events in one sequence in one storage file and never changes or removes a stored event. It has 2 functions: query and append. An append can carry the condition that what was read still holds.
+
+- `crates/` holds the Cargo workspace. The component crate `actadb` is the library. A crate is added when its part starts, not before.
+- The library is built to be published on crates.io under the name `actadb`. `$crate-rules` holds the rules for that.
+- The design documents are kept outside this repository for now. A task prompt carries what the task needs.
+
+## Skills in this repository
+
+- `$event-store`: how the store is built. Record, query, context token, conditional append, storage, and the tests of its guarantees.
+- `$crate-rules`: the rules for a crate that is published on crates.io. Manifest, dependencies, content of the package, public interface and versions, publishing.
+- `$code-conventions`: repository layout, Rust rules, file rules, tests, progress output, commits, and how to end a task.
+
+## Rules that apply everywhere
+
+- The task prompt and the skills win over code. If a prompt, a skill and the code disagree, stop and report the conflict. Do not silently change any side.
+- Nothing enters the product that the task does not ask for. A missing feature is a report to the human, not an addition.
+- Placement is named in every task: which crate, which folder and which file a rule, a default or a rejection goes into. If a task leaves placement open, ask before writing code.
+- Hand-written expectations are the oracle. Code never writes or updates an expected value.
+- Every process that runs longer than a few seconds reports its phase, its progress within the phase and the elapsed time while it runs. A silent long-running process is a defect.
+- Nothing is kept that is no longer needed. A tool, a crate, a file or a setting that is no longer used is removed in the same task, not left beside its replacement.
+- Work in the smallest step that produces a testable result. One goal per task. End every task with what was done, which commands were run, and what was left out.
+- These words are not used as names or architecture terms: decide and its derivatives, service, manager, repository, helper, util, and the suffix Outcome. Use compute, calculate, evaluate, resolve, or the name of the operation.
+- Only the human publishes. No task runs `cargo publish` without `--dry-run`, and no task runs `cargo login`, `cargo yank` or `cargo owner`.
+
+## Before a commit
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+python3 scripts/check-structure.py crates
+cargo test --workspace --locked
+```
+
+## Dependencies
+
+One sentence per external crate, saying what it does for this repository. A new dependency is added here in the same task.

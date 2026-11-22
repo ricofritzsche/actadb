@@ -1,0 +1,84 @@
+---
+name: code-conventions
+description: Use for any task that creates or changes files in this repository. Covers the repository layout, the kinds of crates, Rust rules, file rules, tests, progress output, removing what is no longer needed, commits, and how to end a task. Do not use for how the store works (see $event-store) or for manifests, the public interface and publishing (see $crate-rules).
+---
+
+# Code conventions
+
+## Layout
+
+```
+actadb/
+  AGENTS.md
+  .agents/skills/        skills for this repository
+  Cargo.toml             one Cargo workspace
+  Cargo.lock             committed
+  rust-toolchain.toml    pinned stable toolchain
+  clippy.toml            lint settings for tests
+  scripts/
+    check-structure.py   checks the file rules
+  crates/
+    actadb/              component crate: query, append, context token, storage
+```
+
+There is 1 kind of crate.
+
+- **Component crates** are libraries without capabilities and without delivery. `actadb` is the only one. A component crate has no knowledge of the domain of an application.
+
+A further crate is added only when a task names it. A folder or a crate exists only when it holds code. Do not create empty modules or placeholders.
+
+## Rust rules
+
+- Stable toolchain pinned in `rust-toolchain.toml`. Edition 2024.
+- `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `python3 scripts/check-structure.py crates` and `cargo test --workspace --locked` pass before a commit.
+- No `unwrap` or `expect` outside tests. A technical failure is an `Err` with a typed error. A conflict of an append is a value of the result type, not an error (see `$event-store`).
+- `#![forbid(unsafe_code)]` in every crate.
+- Anything that reaches stored data or a caller is produced in a deterministic order. No iteration over `HashMap` or `HashSet` when the order reaches output.
+- A new dependency changes only `Cargo.toml` and `Cargo.lock`, gets one sentence in `AGENTS.md` saying what it does, and is named in the task report.
+- Public functions carry a short doc comment saying what they compute and what they do not do.
+- A folder and its main file may share a name (`query/query.rs`). The module declaration then carries `#[expect(clippy::module_inception, reason = "the main file of a folder carries the folder name")]`. This is the only standing lint exception.
+
+## File rules
+
+These rules are hard. A task that leaves a file over the limit or logic in a declaration file is not done.
+
+- Every `.rs` file has at most 200 lines, tests included. Split by concept, never by line count.
+- A file holds one type with its implementation, one operation, or one group of tests about one thing. Its name says what is in it.
+- `main.rs`, `lib.rs` and every `mod.rs` contain module declarations, `use` statements, attributes and re-exports only. No types, no functions, no constants, no tests.
+- No inline `#[cfg(test)] mod tests { … }` in a code file. Tests are separate files named `tests_<topic>.rs` in the folder of the code they test, declared from `mod.rs` as `#[cfg(test)] mod tests_<topic>;`. One aspect per test file.
+- Integration tests live under `crates/<crate>/tests/<name>/main.rs` plus submodules and follow the same limit.
+- Everything that a user of the crate does not need is `pub(crate)` or private.
+
+## Tests
+
+- Expected values are written by hand. Code never produces an expectation and never rewrites one.
+- If a test disagrees with a hand-written expectation, the task ends with a report. The expectation changes only after a human confirms it.
+- Every case of a result type has a test. Every guarantee of the store has a test (see `$event-store`).
+- A test names what it checks in its function name. It uses the smallest input that shows the behaviour.
+
+## Progress output
+
+- Every process that runs longer than a few seconds prints, at a fixed interval, the phase it is in, how far it is within the phase, and the elapsed time.
+- A step that cannot report progress is split until it can.
+
+## Removing what is no longer needed
+
+- A file, a function, a crate, a setting or a dependency that is no longer used is removed in the same task that makes it unused.
+- Nothing is kept beside its replacement.
+- What was removed is named in the task report.
+
+## Commits
+
+- One logical change per commit. Subject in imperative mood, under 70 characters.
+- The body says what was verified and how (the commands that were run), and what is knowingly incomplete.
+- No build output and no data files are committed.
+
+## Ending a task
+
+Every task ends with 3 short lists:
+
+1. What was done (files).
+2. What was verified (exact commands and their result).
+3. What was not done or is left open.
+
+If a prompt, a skill and the code disagree, that conflict is the first line of the report.
