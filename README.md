@@ -2,6 +2,10 @@
 
 ActaDB is an embedded event store for Rust. It keeps events in one sequence in one storage file and never changes or removes a stored event. It has 2 functions: query and append. An append can carry the condition that what was read still holds.
 
+## The name
+
+*Acta* is Latin for "things that have been done". In ancient Rome the *Acta Diurna* were the daily public notices of what had happened in the city, posted in places such as the Forum. ActaDB keeps this kind of record for an application: what happened, in the order it happened.
+
 ## Crates
 
 | Crate | Kind | Content |

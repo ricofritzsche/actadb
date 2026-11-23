@@ -1,5 +1,9 @@
 # ActaDB
 
+## The name
+
+*Acta* is Latin for "things that have been done". In ancient Rome the *Acta Diurna* were the daily public notices of what had happened in the city, posted in places such as the Forum. ActaDB keeps this kind of record for an application: what happened, in the order it happened.
+
 ## Purpose
 
 The store keeps records with a position, a recorded time, an event type and opaque payload bytes (`crates/actadb/src/record/event_record.rs`).
