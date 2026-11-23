@@ -1,6 +1,6 @@
 # actadb
 
-ActaDB is an embedded event store, built as a Rust library. It keeps events in one sequence in one storage file and never changes or removes a stored event. It has 2 functions: query and append. An append can carry the condition that what was read still holds.
+ActaDB is an embedded event store, built as a Rust library. It keeps events in one sequence in one storage file and never changes or removes a stored event. It has 2 functions: query and append. A query can continue after the checkpoint of an earlier read. An append can carry the condition that what was read still holds.
 
 - `crates/` holds the Cargo workspace: the component crate `actadb`, which is the library, and the tool crate `actadb-inspect`. A crate is added when its part starts, not before.
 - The library is built to be published on crates.io under the name `actadb`. `$crate-rules` holds the rules for that.
@@ -8,7 +8,7 @@ ActaDB is an embedded event store, built as a Rust library. It keeps events in o
 
 ## Skills in this repository
 
-- `$event-store`: how the store is built. Record, query, context token, conditional append, storage, and the tests of its guarantees.
+- `$event-store`: how the store is built. Record, query, context token, checkpoint, conditional append, storage, and the tests of its guarantees.
 - `$crate-rules`: the rules for a crate that is published on crates.io. Manifest, dependencies, content of the package, public interface and versions, publishing.
 - `$code-conventions`: repository layout, Rust rules, file rules, tests, progress output, commits, and how to end a task.
 
