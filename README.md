@@ -1,6 +1,6 @@
 # ActaDB
 
-ActaDB is an embedded event store for Rust. It keeps events in one sequence in one storage file and never changes or removes a stored event. It has 2 functions: query and append. An append can carry the condition that what was read still holds.
+ActaDB is an embedded event store for Rust. It keeps events in one sequence in one storage file and never changes or removes a stored event. It has 2 functions: query and append. A query can continue after the checkpoint of an earlier read, so that a caller reads only what is new. An append can carry the condition that what was read still holds.
 
 ## The name
 

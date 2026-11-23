@@ -7,7 +7,7 @@
 ## Purpose
 
 The store keeps records with a position, a recorded time, an event type and opaque payload bytes (`crates/actadb/src/record/event_record.rs`).
-An application reads with `query` and writes with `append` (`crates/actadb/src/store/query_events.rs`, `crates/actadb/src/store/append_events.rs`).
+An application reads with `query` and `query_after` and writes with `append` (`crates/actadb/src/store/query_events.rs`, `crates/actadb/src/store/query_after.rs`, `crates/actadb/src/store/append_events.rs`).
 It has no domain-specific event definitions or rules: the input is a type name and bytes (`crates/actadb/src/record/event.rs`, `crates/actadb/src/lib.rs`).
 
 ## Example
@@ -59,6 +59,73 @@ fn main() -> Result<(), StoreError> {
 
 The query returns all `NameClaimed` records and a context token. The append with this token stores the event only if no `NameClaimed` record was stored after the query. Every `NameClaimed` record that another caller stores in between causes `Commit::Conflict`, also one for another name. After a conflict the function queries again, because its check must run on the new records. After 3 attempts it returns `NotProcessed`, and the caller can send the request again.
 
+## Example with a checkpoint
+
+This version of `claim_name` keeps the names it has read, so that a call reads only the records that are new.
+
+```rust,no_run
+use std::collections::BTreeSet;
+use std::path::Path;
+
+use actadb::{Checkpoint, Commit, Event, EventStore, Query, StoreError};
+
+#[derive(Debug, PartialEq)]
+enum Claim {
+    Claimed,
+    Taken,
+    NotProcessed,
+}
+
+struct ClaimedNames {
+    names: BTreeSet<Vec<u8>>,
+    checkpoint: Option<Checkpoint>,
+}
+
+fn claim_name(
+    store: &EventStore,
+    claimed: &mut ClaimedNames,
+    name: &str,
+) -> Result<Claim, StoreError> {
+    for _attempt in 1..=3 {
+        let selection = match &claimed.checkpoint {
+            None => store.query(&Query::event_types(["NameClaimed"]))?,
+            Some(checkpoint) => store.query_after(checkpoint)?,
+        };
+        for record in selection.records {
+            claimed.names.insert(record.payload);
+        }
+        claimed.checkpoint = Some(selection.checkpoint);
+        if claimed.names.contains(name.as_bytes()) {
+            return Ok(Claim::Taken);
+        }
+        let event = Event {
+            event_type: "NameClaimed".to_string(),
+            payload: name.as_bytes().to_vec(),
+        };
+        match store.append(vec![event], Some(selection.token))? {
+            Commit::Appended { .. } => return Ok(Claim::Claimed),
+            Commit::Conflict => continue,
+        }
+    }
+    Ok(Claim::NotProcessed)
+}
+
+fn main() -> Result<(), StoreError> {
+    let store = EventStore::open(Path::new("events.redb"))?;
+    let mut claimed = ClaimedNames {
+        names: BTreeSet::new(),
+        checkpoint: None,
+    };
+    assert_eq!(claim_name(&store, &mut claimed, "ada")?, Claim::Claimed);
+    assert_eq!(claim_name(&store, &mut claimed, "ada")?, Claim::Taken);
+    Ok(())
+}
+```
+
+The first call reads all `NameClaimed` records with `query`. Every later call reads with `query_after` only the records that were stored after the checkpoint, and adds their names to the kept names. These records include the ones the function appended itself. The token of each read is used for the append as in the first example, and after a conflict the next attempt reads the records that caused it.
+
+The kept names and the checkpoint always change together. `&mut ClaimedNames` makes sure that only one call at a time changes them. A program that shares them between threads puts both behind one lock. The store does not keep them: after a restart the first call reads all records again.
+
 ## Public interface
 
 The public types are re-exported by `crates/actadb/src/lib.rs`:
@@ -70,16 +137,18 @@ The public types are re-exported by `crates/actadb/src/lib.rs`:
 | `Event` | Input event type and payload bytes; `crates/actadb/src/record/event.rs`. |
 | `EventRecord` | Stored position, recorded time, event type and payload bytes; `crates/actadb/src/record/event_record.rs`. |
 | `Query` | Sorted, unique event type names; `crates/actadb/src/query/query.rs`. |
-| `Selection` | Matching records and the token from the same read; `crates/actadb/src/query/selection.rs`, `crates/actadb/src/store/query_events.rs`. |
+| `Selection` | Matching records, the token and the checkpoint from the same read; `crates/actadb/src/query/selection.rs`, `crates/actadb/src/store/read_selection.rs`. |
 | `ContextToken` | Opaque query and last store position, consumed by append; `crates/actadb/src/query/context_token.rs`, `crates/actadb/src/store/append_events.rs`. |
+| `Checkpoint` | Opaque query and last store position, kept by the caller and handed to `query_after`; `crates/actadb/src/query/checkpoint.rs`, `crates/actadb/src/store/query_after.rs`. |
 | `Commit` | `Appended { first_position, last_position }` or `Conflict`; `crates/actadb/src/store/commit.rs`. |
 | `StoreError` | `Encoding(String)`, `Storage(String)`, `EmptyQuery` or `NoEvents`; `crates/actadb/src/store_error.rs`. |
 
-`EventStore` signatures, from `crates/actadb/src/store/event_store.rs`, `crates/actadb/src/store/query_events.rs` and `crates/actadb/src/store/append_events.rs`, respectively:
+`EventStore` signatures, from `crates/actadb/src/store/event_store.rs`, `crates/actadb/src/store/query_events.rs`, `crates/actadb/src/store/query_after.rs` and `crates/actadb/src/store/append_events.rs`, respectively:
 
 ```rust,ignore
 pub fn open(path: &Path) -> Result<EventStore, StoreError>
 pub fn query(&self, query: &Query) -> Result<Selection, StoreError>
+pub fn query_after(&self, checkpoint: &Checkpoint) -> Result<Selection, StoreError>
 pub fn append(
     &self,
     events: Vec<Event>,
@@ -88,7 +157,8 @@ pub fn append(
 ```
 
 `open` opens or creates the file and both tables (`crates/actadb/src/store/event_store.rs`).
-`query` reads the matching records and their context in one read transaction (`crates/actadb/src/store/query_events.rs`).
+`query` reads all matching records with their token and their checkpoint in one read transaction (`crates/actadb/src/store/query_events.rs`, `crates/actadb/src/store/read_selection.rs`).
+`query_after` reads in the same way the records of the checkpoint's query after the position of the checkpoint, and returns a new token and a new checkpoint (`crates/actadb/src/store/query_after.rs`, `crates/actadb/src/store/read_selection.rs`).
 `append` checks an optional token and commits the batch, or returns a conflict without writing (`crates/actadb/src/store/append_events.rs`).
 
 `EventReader` signatures from `crates/actadb/src/reader/event_reader.rs`:
@@ -105,6 +175,7 @@ pub fn records_after(
 `open` opens an existing file with redb's read-only open; a missing file is a storage error (`crates/actadb/src/reader/event_reader.rs`).
 `records_after` reads at most `limit` records strictly after `position`, ordered by position, without an event-type filter (`crates/actadb/src/store/read_records.rs`).
 Outside the crate a token cannot be constructed, its fields cannot be read, and it cannot be copied: its fields and constructor are restricted, it implements neither `Clone` nor `Copy`, and its `Debug` output hides its values (`crates/actadb/src/query/context_token.rs`).
+The same holds for a checkpoint. `query_after` takes it by reference, so one checkpoint can be used for more than one read (`crates/actadb/src/query/checkpoint.rs`, `crates/actadb/src/store/query_after.rs`).
 
 ## Storage file
 
@@ -158,11 +229,16 @@ The store passes payload bytes through without interpreting them (`crates/actadb
 ## Steps of a query
 
 1. Reject an empty query with `StoreError::EmptyQuery` (`crates/actadb/src/store/query_events.rs`).
-2. Begin one read transaction and open `records` (`crates/actadb/src/store/query_events.rs`).
+2. Begin one read transaction and open `records` (`crates/actadb/src/store/read_selection.rs`).
 3. Read the last position from the records table, or 0 when empty (`crates/actadb/src/store/read_records.rs`).
-4. Open `type_index`; read the positions for exactly the requested types and sort them by position (`crates/actadb/src/store/query_events.rs`, `crates/actadb/src/store/read_by_type.rs`).
+4. Open `type_index`; read the positions for exactly the requested types and sort them by position (`crates/actadb/src/store/read_selection.rs`, `crates/actadb/src/store/read_by_type.rs`).
 5. Fetch and decode the records at those positions (`crates/actadb/src/store/read_records.rs`, `crates/actadb/src/record/encoding.rs`).
-6. Return those records and a token holding the query and the last position from this transaction (`crates/actadb/src/store/query_events.rs`, `crates/actadb/src/query/context_token.rs`).
+6. Return those records with a token and a checkpoint, both holding the query and the last position from this transaction (`crates/actadb/src/store/read_selection.rs`, `crates/actadb/src/query/context_token.rs`, `crates/actadb/src/query/checkpoint.rs`).
+
+## Steps of a query after a checkpoint
+
+1. Take the query and the position from the checkpoint (`crates/actadb/src/store/query_after.rs`). A checkpoint comes from a read, so its query is never empty.
+2. Run steps 2 to 6 of a query. Step 4 reads only the positions after the position of the checkpoint (`crates/actadb/src/store/read_selection.rs`, `crates/actadb/src/store/read_by_type.rs`).
 
 ## Steps of an append
 
@@ -183,6 +259,9 @@ The store passes payload bytes through without interpreting them (`crates/actadb
 | A token permits append after a record of an unrelated type. | `crates/actadb/src/store/tests_append.rs::an_unrelated_record_after_the_query_allows_append`. |
 | Appends at the same time with tokens of the same state store exactly one batch. | `crates/actadb/src/store/tests_append.rs::eight_concurrent_tokens_allow_one_append_and_seven_conflicts`. |
 | A query returns only its event types, ordered by position. | `crates/actadb/src/store/tests_query.rs::query_a_returns_positions_one_and_three`; `crates/actadb/src/store/tests_query.rs::query_a_and_c_returns_positions_one_three_and_four`. |
+| A query after a checkpoint returns only the records of its event types that were stored after the checkpoint, ordered by position. | `crates/actadb/src/store/tests_query_after.rs::query_after_returns_only_the_later_records_of_its_types`; `crates/actadb/src/store/tests_query_after.rs::query_after_returns_no_records_when_only_another_type_followed`; `crates/actadb/src/store/tests_query_after.rs::query_after_with_two_types_orders_by_position`. |
+| Reads in a row, each after the checkpoint of the read before, return every matching record exactly once. | `crates/actadb/src/store/tests_query_after.rs::three_reads_in_a_row_return_every_record_exactly_once`; `crates/actadb/src/store/tests_query_after.rs::a_checkpoint_of_an_empty_store_reads_what_is_stored_later`. |
+| The token of a query after a checkpoint permits and refuses an append like the token of a query. | `crates/actadb/src/store/tests_query_after.rs::the_token_of_query_after_allows_an_append_after_an_unrelated_record`; `crates/actadb/src/store/tests_query_after.rs::the_token_of_query_after_conflicts_after_a_matching_record`. |
 | A type does not match the beginning of another type. | `crates/actadb/src/store/tests_type_index.rs::type_a_does_not_match_the_prefix_of_type_ab`. |
 | Records and index survive closing and reopening. | `crates/actadb/src/store/tests_storage.rs::reopening_keeps_all_three_records`; `crates/actadb/src/store/tests_type_index.rs::reopening_preserves_the_indexed_positions`. |
 | An empty query and an empty append are errors. | `crates/actadb/src/store/tests_query.rs::a_query_without_event_types_returns_empty_query`; `crates/actadb/src/store/tests_append.rs::empty_appends_with_and_without_a_token_store_nothing`. |
