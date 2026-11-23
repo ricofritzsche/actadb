@@ -53,6 +53,7 @@ The public interface is what `crates/actadb/src/lib.rs` re-exports. A user of th
 | Add a new public item | Compatible |
 
 - While the version is `0.y.z`, a breaking change raises `y` and a compatible change raises `z`.
+- The version is compared with the last published version. Before the first version is published, a change to the public interface does not change the version.
 - A task changes a public item only when the prompt names the change. The task report names every changed public item and its kind from the table.
 - A task changes the `version` only when the prompt gives the new version.
 
