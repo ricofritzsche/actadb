@@ -52,6 +52,8 @@ The public interface is what `crates/actadb/src/lib.rs` re-exports. A user of th
 | Add a public field to a struct whose fields are all public | Breaking |
 | Add a private field to a struct whose fields are all public | Breaking |
 | Add a variant to an enum that is not `#[non_exhaustive]` | Breaking |
+| Add a variant to an enum that is `#[non_exhaustive]` | Compatible |
+| Add `#[non_exhaustive]` to a public enum | Breaking |
 | Add or remove a parameter of a public function | Breaking |
 | Add a new public item | Compatible |
 
