@@ -13,6 +13,14 @@ ActaDB is an embedded event store for Rust. It keeps events in one sequence in o
 | [`actadb`](crates/actadb/README.md) | Library | The store, with an example of its use |
 | [`actadb-inspect`](crates/actadb-inspect/README.md) | Command | Lists the records of a storage file |
 
+## Examples
+
+| Example | Shows |
+|---|---|
+| [`unique-email`](examples/unique-email/README.md) | Every email address is registered only once: first with a full read for every request, then with kept addresses and a read of only what is new |
+
+An example is one program in one file. It is run from the root, for instance with `cargo run --release -p unique-email`.
+
 ## Build and test
 
 The toolchain is pinned in `rust-toolchain.toml`. These commands run from the root:
