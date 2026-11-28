@@ -1,6 +1,6 @@
 ---
 name: code-conventions
-description: Use for any task that creates or changes files in this repository. Covers the repository layout, the kinds of crates, Rust rules, file rules, example crates, tests, progress output, removing what is no longer needed, commits, and how to end a task. Do not use for how the store works (see $event-store) or for manifests, the public interface and publishing (see $crate-rules).
+description: Use for any task that creates or changes files in this repository. Covers the repository layout, the kinds of crates, Rust rules, file rules, example crates, the website, tests, progress output, removing what is no longer needed, commits, and how to end a task. Do not use for how the store works (see $event-store) or for manifests, the public interface and publishing (see $crate-rules).
 ---
 
 # Code conventions
@@ -25,6 +25,12 @@ actadb/
     actadb-inspect/      tool crate: lists the records of a storage file
   examples/
     unique-email/        example crate: registers every email address only once, in 2 ways
+  docs/                  the public website of ActaDB, served by GitHub Pages
+    style.css            the one stylesheet
+    index.html           home: what ActaDB is, why it exists, how to start
+    how-it-works.html    the parts of the store in the order in which a request uses them
+    examples.html        the example unique-email
+    insights.html        what was measured and where the limits are
 ```
 
 There are 3 kinds of crates.
@@ -68,6 +74,19 @@ An example crate shows one thing that a reader can run and read in a few minutes
 - It creates its storage file in the temporary folder of the system and removes it at the end. If the file cannot be removed, the program says so in one line and still ends without an error.
 - It has no tests. Its check is its output: the task that adds or changes an example gives the expected output, and the output of the program is compared with it.
 - Its folder has a `README.md` that says what the example shows, how to run it and how to read its output.
+
+## Website
+
+The folder `docs/` is the public website of ActaDB. GitHub Pages serves it from the branch `main`. It is not a place for design documents.
+
+- The website is static: HTML pages and one stylesheet, `docs/style.css`. It has no build step, no script and no framework.
+- A page loads nothing from another host: no font, no stylesheet, no script and no image. A link to another site is an `<a>` element.
+- Links between the pages are relative, so the website works under any address.
+- The website uses 3 colors, defined once at the top of `docs/style.css`: lemon `#F6D906`, night `#121212` and lavender `#8B3DFF`. White is used for text on dark surfaces and as the background of the text.
+- The texts of the website are written in the first person, in the voice of the author. A task copies the text it is given and does not correct, shorten or reword it. A text changes only when a task gives the new text.
+- Code that a page shows from this repository is the same as in the repository. A task that changes this code changes the page in the same step.
+- A number on the website was measured. A task does not add or change a number unless the task gives it.
+- The file rules above do not apply to `docs/`.
 
 ## Tests
 
