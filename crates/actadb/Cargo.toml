@@ -4,7 +4,10 @@ version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
 description = "An embedded, append-only event store in one file, with query and conditional append."
+keywords = ["event-sourcing", "event-store", "embedded", "database", "redb"]
+categories = ["database-implementations"]
 
 [dependencies]
 redb = "5.0.0"

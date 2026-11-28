@@ -6,6 +6,7 @@ resolver = "3"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/ricofritzsche/actadb"
+homepage = "https://ricofritzsche.github.io/actadb/"
 
 [workspace.lints.clippy]
 unwrap_used = "deny"

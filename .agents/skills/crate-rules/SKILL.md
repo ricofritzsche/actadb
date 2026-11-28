@@ -16,6 +16,7 @@ The crate `actadb` is built to be published on crates.io. These rules come from 
 | `description` | Plain text, no Markdown. Required by crates.io. |
 | `license` | `MIT OR Apache-2.0`, set once in `[workspace.package]`. Required by crates.io. The texts are `LICENSE-APACHE` and `LICENSE-MIT` in the root. Every crate folder under `crates/` has a symbolic link to both, so that they are part of its package. |
 | `repository` | `https://github.com/ricofritzsche/actadb`, set once in `[workspace.package]`. |
+| `homepage` | `https://ricofritzsche.github.io/actadb/`, the website, set once in `[workspace.package]`. |
 | `readme` | When the field is not set, Cargo uses `README.md` in the folder of the package. crates.io shows this file as the page of the crate. |
 | `keywords` | At most 5. Each one is ASCII, has at most 20 characters, starts with a letter or a number, and contains only letters, numbers, `_`, `-` and `+`. |
 | `categories` | At most 5. Each one matches a slug from `https://crates.io/category_slugs` exactly. |
