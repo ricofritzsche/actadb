@@ -141,7 +141,7 @@ The public types are re-exported by `crates/actadb/src/lib.rs`:
 | `ContextToken` | Opaque query and last store position, consumed by append; `crates/actadb/src/query/context_token.rs`, `crates/actadb/src/store/append_events.rs`. |
 | `Checkpoint` | Opaque query and last store position, kept by the caller and handed to `query_after`; `crates/actadb/src/query/checkpoint.rs`, `crates/actadb/src/store/query_after.rs`. |
 | `Commit` | `Appended { first_position, last_position }` or `Conflict`; `crates/actadb/src/store/commit.rs`. |
-| `StoreError` | `Encoding(String)`, `Storage(String)`, `EmptyQuery` or `NoEvents`; `crates/actadb/src/store_error.rs`. |
+| `StoreError` | `Encoding(String)`, `Storage(String)`, `EmptyQuery` or `NoEvents`. It is `#[non_exhaustive]`, so a `match` outside the crate needs a `_` arm; `crates/actadb/src/store_error.rs`. |
 
 `EventStore` signatures, from `crates/actadb/src/store/event_store.rs`, `crates/actadb/src/store/query_events.rs`, `crates/actadb/src/store/query_after.rs` and `crates/actadb/src/store/append_events.rs`, respectively:
 
