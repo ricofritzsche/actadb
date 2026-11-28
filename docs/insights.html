@@ -32,7 +32,7 @@
 
     <section class="band white split">
       <h2>The Read Grows</h2>
-      <p>A request that reads all events of its types gets slower as the store grows. In a warehouse example a reservation reads the events of four types, computes the available quantity and appends. This is what a typical reservation took.</p>
+      <p>The simplest way to use the store is to read all events of the queried types for every request. I call this way one. A request then gets slower as the store grows. In a warehouse example a reservation reads the events of four types, computes the available quantity and appends. This is what a typical reservation took.</p>
       <ul class="figures">
         <li><b>7.5 ms</b><span>with 1,000 events in the store</span></li>
         <li><b>47.8 ms</b><span>with 100,000 events in the store</span></li>
@@ -42,14 +42,44 @@
     </section>
 
     <section class="band white split">
-      <h2>Keeping What You Read</h2>
-      <p>If the application keeps what it has read and asks only for what is new, the time of a request no longer depends on the size of the store. In the <a href="examples.html">email example</a> with 100,000 registered addresses, a request that finds the address taken answers in a fraction of a millisecond. A request that registers an address takes the 6 ms of the append.</p>
-      <p>This has a price. The kept result lives in the memory of the application, and after a restart the first request reads everything once.</p>
+      <h2>A Second Way</h2>
+      <p>There is an option for this. In way two the application keeps what it has read and asks the store only for the events that were stored since its last read. The time of a request then no longer depends on the size of the store.</p>
+      <p>The <a href="examples.html">email example</a> runs both ways with 100,000 registered addresses. This is what a request took there.</p>
+      <ul class="figures">
+        <li><b>37&ndash;46 ms</b><span>in way one, for every request</span></li>
+        <li><b>6.1 ms</b><span>in way two, for a request that registers an address</span></li>
+        <li><b>0.01 ms</b><span>in way two, for a request that finds the address taken</span></li>
+      </ul>
+      <p>The 6.1 ms are the time of the append. Only the first request of way two reads everything once, and it took 52 ms.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>The Difference</h2>
+      <p>Both ways keep the same rule, because both append with the token of their read. They differ in what they ask of the application.</p>
+      <div class="ways wide">
+        <div>
+          <h3>Way one</h3>
+          <ul class="plain">
+            <li>It reads all events of its types for every request.</li>
+            <li>It keeps nothing in the application.</li>
+            <li>A request gets slower as the store grows.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Way two</h3>
+          <ul class="plain">
+            <li>It reads everything once and then only what is new.</li>
+            <li>It keeps its result in the memory of the application. After a restart the first request reads everything again.</li>
+            <li>The time of a request does not depend on the size of the store.</li>
+            <li>With several threads it needs one lock per request.</li>
+          </ul>
+        </div>
+      </div>
     </section>
 
     <section class="band white split">
       <h2>One Lock per Request</h2>
-      <p>With several threads the kept result and its checkpoint have to sit behind one lock, and a request holds this lock from its read to its append. When the lock is released before the append, requests collide under load and some of them are not processed. With the lock around the whole request they do not conflict with each other.</p>
+      <p>With several threads, way two needs one more thing. The kept result and its checkpoint have to sit behind one lock, and a request holds this lock from its read to its append. When the lock is released before the append, requests collide under load and some of them are not processed. With the lock around the whole request they do not conflict with each other.</p>
       <p>Requests of one kind then run one after the other. The store writes one batch at a time anyway, so they lose nothing by it.</p>
     </section>
 
@@ -65,7 +95,7 @@
         <li>Only one process can open the storage file. You cannot run two instances of an application on the same store.</li>
         <li>The store writes one batch at a time. That gave about 150 writes per second on my machine.</li>
         <li>A query loads all matching events into memory.</li>
-        <li>Without a kept result, a request gets slower with every event of its types.</li>
+        <li>In way one a request gets slower with every event of its types.</li>
       </ul>
     </section>
 

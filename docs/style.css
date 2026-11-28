@@ -436,6 +436,37 @@ pre i {
   padding: 0 0.3rem;
 }
 
+/* Two ways side by side */
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem 2.5rem;
+  margin: 2rem 0 0;
+}
+
+.ways > div {
+  border-top: 0.3rem solid var(--night);
+  padding-top: 1.1rem;
+}
+
+.ways > div + div {
+  border-top-color: var(--lavender);
+}
+
+.ways h3 {
+  font-size: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.ways .plain {
+  font-family: var(--display);
+  font-size: 1.02rem;
+  font-weight: 500;
+  line-height: 1.45;
+  margin: 0;
+}
+
 /* Lists in the text */
 
 .plain {
@@ -549,6 +580,9 @@ pre i {
     gap: 0 0.6rem;
   }
   .figures li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ways {
     grid-template-columns: minmax(0, 1fr);
   }
   pre {

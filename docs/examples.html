@@ -125,11 +125,7 @@ The condition: an append is refused when an address was registered after the rea
   eve@example.com    Taken        records read:      2   time:   0.01 ms</code></pre>
       <p>In way one every request reads about 100,000 records and takes around 40 ms. In way two the second request reads one record, the one that the first request appended itself, and it answers in a fraction of a millisecond. The request for <code>dan@example.com</code> reads nothing and still takes 6 ms. That is the time of the append.</p>
       <p>The last part shows the condition. A request reads, then <code>eve@example.com</code> is registered by another request, and then the first request appends with the token of its read. The store answers with a conflict and stores nothing.</p>
-    </section>
-
-    <section class="band white split">
-      <h2>Which Way to Use</h2>
-      <p>Start with way one. It is simple, and with up to about 100,000 events of the queried types a typical request stays under 50 ms on my machine. Move to way two when the read becomes too slow for you. The page <a href="insights.html">Insights</a> describes what you have to take care of then.</p>
+      <p>The page <a href="insights.html">Insights</a> puts both ways side by side.</p>
     </section>
   </main>
 
