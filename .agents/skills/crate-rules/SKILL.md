@@ -12,16 +12,18 @@ The crate `actadb` is built to be published on crates.io. These rules come from 
 | Field | Rule |
 |---|---|
 | `name` | Only letters, numbers, `-` and `_`. On crates.io ASCII only and at most 64 characters. The library crate is named `actadb`. |
-| `version` | 3 numeric parts. Required for publishing. |
+| `version` | 3 numeric parts. Required for publishing. An example crate sets none, and Cargo then uses `0.0.0`. |
 | `description` | Plain text, no Markdown. Required by crates.io. |
-| `license` | `MIT OR Apache-2.0`, set once in `[workspace.package]`. Required by crates.io. The texts are `LICENSE-APACHE` and `LICENSE-MIT` in the root. Every crate folder has a symbolic link to both, so that they are part of its package. |
+| `license` | `MIT OR Apache-2.0`, set once in `[workspace.package]`. Required by crates.io. The texts are `LICENSE-APACHE` and `LICENSE-MIT` in the root. Every crate folder under `crates/` has a symbolic link to both, so that they are part of its package. |
 | `repository` | `https://github.com/ricofritzsche/actadb`, set once in `[workspace.package]`. |
 | `readme` | When the field is not set, Cargo uses `README.md` in the folder of the package. crates.io shows this file as the page of the crate. |
 | `keywords` | At most 5. Each one is ASCII, has at most 20 characters, starts with a letter or a number, and contains only letters, numbers, `_`, `-` and `+`. |
 | `categories` | At most 5. Each one matches a slug from `https://crates.io/category_slugs` exactly. |
-| `publish` | Not set. `publish = false` blocks publishing. |
+| `publish` | Not set for the crates under `crates/`. `publish = false` blocks publishing, and every example crate under `examples/` sets it. |
 
 Keys that every crate of the workspace shares are set in `[workspace.package]` of the root manifest and inherited with `<key>.workspace = true`.
+
+An example crate is not published. Its manifest holds `name`, the inherited `edition` and `license`, `publish = false`, the dependency on `actadb` and the lints of the workspace. It holds no `version`, no `description` and no `repository`.
 
 ## Dependencies
 

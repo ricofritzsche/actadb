@@ -1,6 +1,6 @@
 ---
 name: code-conventions
-description: Use for any task that creates or changes files in this repository. Covers the repository layout, the kinds of crates, Rust rules, file rules, tests, progress output, removing what is no longer needed, commits, and how to end a task. Do not use for how the store works (see $event-store) or for manifests, the public interface and publishing (see $crate-rules).
+description: Use for any task that creates or changes files in this repository. Covers the repository layout, the kinds of crates, Rust rules, file rules, example crates, tests, progress output, removing what is no longer needed, commits, and how to end a task. Do not use for how the store works (see $event-store) or for manifests, the public interface and publishing (see $crate-rules).
 ---
 
 # Code conventions
@@ -11,7 +11,7 @@ description: Use for any task that creates or changes files in this repository. 
 actadb/
   AGENTS.md
   .agents/skills/        skills for this repository
-  README.md              what ActaDB is, its crates, build and test, license
+  README.md              what ActaDB is, its crates, its examples, build and test, license
   Cargo.toml             one Cargo workspace
   Cargo.lock             committed
   LICENSE-APACHE         text of the Apache License, Version 2.0
@@ -23,12 +23,15 @@ actadb/
   crates/
     actadb/              component crate: query, append, context token, storage
     actadb-inspect/      tool crate: lists the records of a storage file
+  examples/
+    unique-email/        example crate: registers every email address only once, in 2 ways
 ```
 
-There are 2 kinds of crates.
+There are 3 kinds of crates.
 
 - **Component crates** are libraries without capabilities and without delivery. `actadb` is the only one. A component crate has no knowledge of the domain of an application.
 - **Tool crates** are executables that read stored data for a person. `actadb-inspect` is the only one. A tool crate uses the component crate only through its public interface.
+- **Example crates** are small programs under `examples/` that show how the library is used and what a way of using it costs. `unique-email` is the only one. An example crate is not built like an application and is not published. Its rules are in the section "Example crates".
 
 A further crate is added only when a task names it. A folder or a crate exists only when it holds code. Do not create empty modules or placeholders.
 
@@ -45,7 +48,7 @@ A further crate is added only when a task names it. A folder or a crate exists o
 
 ## File rules
 
-These rules are hard. A task that leaves a file over the limit or logic in a declaration file is not done.
+These rules are hard. A task that leaves a file over the limit or logic in a declaration file is not done. They apply to the crates under `crates/`. The source file of an example crate has its own rules in the section "Example crates".
 
 - Every `.rs` file has at most 200 lines, tests included. Split by concept, never by line count.
 - A file holds one type with its implementation, one operation, or one group of tests about one thing. Its name says what is in it.
@@ -53,6 +56,18 @@ These rules are hard. A task that leaves a file over the limit or logic in a dec
 - No inline `#[cfg(test)] mod tests { … }` in a code file. Tests are separate files named `tests_<topic>.rs` in the folder of the code they test. They are declared as `#[cfg(test)] mod tests_<topic>;` in the `mod.rs` of that folder, or in `main.rs` or `lib.rs` when the folder is `src` itself. One aspect per test file.
 - Integration tests live under `crates/<crate>/tests/<name>/main.rs` plus submodules and follow the same limit.
 - Everything that a user of the crate does not need is `pub(crate)` or private.
+
+## Example crates
+
+An example crate shows one thing that a reader can run and read in a few minutes.
+
+- It lives in `examples/<name>/` and has exactly one source file, `src/main.rs`. This file holds the whole program: its types, its functions and `main`. It has at most 200 lines.
+- It depends on `actadb` only and uses it through its public interface. Another dependency is added only when a task names it.
+- Its manifest sets `publish = false` and no `version` (see `$crate-rules`).
+- It is run from the root with `cargo run --release -p <name>`. Run this way it ends within a few seconds, so it prints no progress.
+- It creates its storage file in the temporary folder of the system and removes it at the end. If the file cannot be removed, the program says so in one line and still ends without an error.
+- It has no tests. Its check is its output: the task that adds or changes an example gives the expected output, and the output of the program is compared with it.
+- Its folder has a `README.md` that says what the example shows, how to run it and how to read its output.
 
 ## Tests
 
