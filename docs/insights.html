@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ActaDB insights: what I measured and where the limits are</title>
+  <meta name="description" content="What I measured with ActaDB: the append, the growing read, kept results, conflicts and the limits of the store.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F6D906'/%3E%3Crect x='6' y='7' width='20' height='4' fill='%23121212'/%3E%3Crect x='6' y='14' width='20' height='4' fill='%23121212'/%3E%3Crect x='6' y='21' width='20' height='4' fill='%238B3DFF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="wordmark" href="index.html">ActaDB</a>
+    <nav aria-label="Pages">
+      <a href="how-it-works.html">How it works</a>
+      <a href="examples.html">Examples</a>
+      <a href="insights.html" aria-current="page">Insights</a>
+      <a href="https://github.com/ricofritzsche/actadb">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="band lemon head">
+      <h1>What I Learned So Far</h1>
+      <p class="lead">I built ActaDB to find out how far a store this simple gets. These are the points I would want to know before using it. The numbers come from my machine, a Mac with Apple silicon.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>The Append Stays Fast</h2>
+      <p>Appending an event took about 6 ms at every store size I tested, from 1,000 to one million events. The condition adds one check inside the same write. The store looks up in its index of event types whether an event of the queried types was stored after the read. It does not read the events again.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>The Read Grows</h2>
+      <p>A request that reads all events of its types gets slower as the store grows. In a warehouse example a reservation reads the events of four types, computes the available quantity and appends. This is what a typical reservation took.</p>
+      <ul class="figures">
+        <li><b>7.5 ms</b><span>with 1,000 events in the store</span></li>
+        <li><b>47.8 ms</b><span>with 100,000 events in the store</span></li>
+        <li><b>480 ms</b><span>with one million events in the store</span></li>
+      </ul>
+      <p>For scale: an application that stores 1,000 events per day holds 100,000 events after 100 days and one million after 2.7 years.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>Keeping What You Read</h2>
+      <p>If the application keeps what it has read and asks only for what is new, the time of a request no longer depends on the size of the store. In the <a href="examples.html">email example</a> with 100,000 registered addresses, a request that finds the address taken answers in a fraction of a millisecond. A request that registers an address takes the 6 ms of the append.</p>
+      <p>This has a price. The kept result lives in the memory of the application, and after a restart the first request reads everything once.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>One Lock per Request</h2>
+      <p>With several threads the kept result and its checkpoint have to sit behind one lock, and a request holds this lock from its read to its append. When the lock is released before the append, requests collide under load and some of them are not processed. With the lock around the whole request they do not conflict with each other.</p>
+      <p>Requests of one kind then run one after the other. The store writes one batch at a time anyway, so they lose nothing by it.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>Conflicts and Retries</h2>
+      <p>A query by event type has a wide conflict area. Every new event of one of these types counts as a conflict, also when it belongs to an unrelated item. At the traffic of an in-house application this is rare. In a test with two commands per second and 100,000 events in the store, 315 of 360 commands finished in the first attempt, and two were not processed.</p>
+      <p>Under heavy load it looks different. At ten commands per second and the same store size, 36 of 360 commands were not processed.</p>
+    </section>
+
+    <section class="band night split">
+      <h2>The Limits</h2>
+      <ul class="plain">
+        <li>Only one process can open the storage file. You cannot run two instances of an application on the same store.</li>
+        <li>The store writes one batch at a time. That gave about 150 writes per second on my machine.</li>
+        <li>A query loads all matching events into memory.</li>
+        <li>Without a kept result, a request gets slower with every event of its types.</li>
+      </ul>
+    </section>
+
+    <section class="band white split">
+      <h2>If You Outgrow It</h2>
+      <p>For many applications it might be enough to start with event types alone. If you want to optimize later, you have different options. For slow queries, persistent projections come first, because a query then answers from a stored result. For commands, you can narrow the query with values from the payload or with tags. ActaDB does not offer these today.</p>
+      <p>Count the events your own application stores per day, and check how long it takes to reach these sizes.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>ActaDB is built by Rico Fritzsche. It is licensed under MIT or Apache-2.0, at your option.</p>
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="examples.html">Examples</a>
+      <a href="insights.html">Insights</a>
+      <a href="https://github.com/ricofritzsche/actadb">GitHub</a>
+    </nav>
+  </footer>
+</body>
+</html>

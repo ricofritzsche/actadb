@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How ActaDB works</title>
+  <meta name="description" content="The parts of ActaDB in the order in which a request uses them: the event, the query by event type, the append with a condition, and the checkpoint.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F6D906'/%3E%3Crect x='6' y='7' width='20' height='4' fill='%23121212'/%3E%3Crect x='6' y='14' width='20' height='4' fill='%23121212'/%3E%3Crect x='6' y='21' width='20' height='4' fill='%238B3DFF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="wordmark" href="index.html">ActaDB</a>
+    <nav aria-label="Pages">
+      <a href="how-it-works.html" aria-current="page">How it works</a>
+      <a href="examples.html">Examples</a>
+      <a href="insights.html">Insights</a>
+      <a href="https://github.com/ricofritzsche/actadb">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="band lemon head">
+      <h1>How It Works</h1>
+      <p class="lead">ActaDB has few parts. This page goes through them in the order in which a request uses them.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>An Event Is Three Things</h2>
+      <p>The store keeps a position, a type and some bytes for every event. The position is set by the store and grows by one with every event. The type is a name you choose, such as <code>EmailRegistered</code>. The bytes are your payload, and the store never opens them.</p>
+      <figure class="wide">
+        <ol class="ledger">
+          <li><span class="position">1</span><span>EmailRegistered</span><span class="bytes">ada@example.com</span></li>
+          <li><span class="position">2</span><span>EmailRegistered</span><span class="bytes">bob@example.com</span></li>
+          <li><span class="position">3</span><span>EmailRegistered</span><span class="bytes">cleo@example.com</span></li>
+          <li><span class="position">4</span><span>EmailRegistered</span><span class="bytes">dan@example.com</span></li>
+        </ol>
+        <figcaption>Four events as the store keeps them: position, type and bytes. The store also notes the time at which it recorded each event.</figcaption>
+      </figure>
+      <p>There is one sequence for the whole application. An event does not belong to a stream or to an aggregate, and it carries no tag.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>Read by Event Type</h2>
+      <p>A query names event types and nothing else. It returns all events of these types in the order of their positions.</p>
+      <p>I used to query into the payload, and others use tags to find the events of one item. Both need decisions before the first event is written, and in my experience such upfront decisions are mostly assumptions. A query by type needs none. It returns more events than one request needs, so every change that matters to the request is part of the result.</p>
+      <p>The application then picks what belongs to its case. To register an email address, it looks for this address among the <code>EmailRegistered</code> events.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>Append With a Condition</h2>
+      <p>A read also returns a token. The token stands for what you read: the event types, and the point up to which the store was read. You cannot open it. You hand it back with the append.</p>
+      <p>The store then checks one thing inside the write. Was an event of these types stored after this read? If not, it stores the new events. Otherwise it stores nothing and answers with a conflict. Only one write runs at a time, so nothing can be stored between the check and the write.</p>
+      <p>Here two requests want to register an address at the same time.</p>
+      <ol class="steps wide">
+        <li><span class="who">Request A</span><span>reads the registered addresses.</span></li>
+        <li><span class="who second">Request B</span><span>reads them as well.</span></li>
+        <li><span class="who second">Request B</span><span>appends its event. The store answers <strong>appended</strong>.</span></li>
+        <li><span class="who">Request A</span><span>appends with the token of its read. The store answers <strong>conflict</strong> and stores nothing.</span></li>
+        <li><span class="who">Request A</span><span>reads again, sees the event of request B and computes its result once more.</span></li>
+      </ol>
+      <p>A conflict is a normal answer and not an error. The application reads again and tries once more. In my examples a request gives up after three attempts and reports that it was not processed.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>Read Only What Is New</h2>
+      <p>Reading all events of a type for every request is the simplest way, and it gets slower as the store grows. Therefore a read also returns a checkpoint. If you keep what you built from the events, you hand the checkpoint to the next read and get only the events that were stored after it.</p>
+      <pre><code>let selection = match &amp;known.checkpoint {
+    None =&gt; store.query(&amp;Query::event_types(["EmailRegistered"]))?,
+    Some(checkpoint) =&gt; <b>store.query_after(checkpoint)</b>?,
+};</code></pre>
+      <figure class="wide">
+        <ol class="ledger">
+          <li><span class="position">1</span><span>EmailRegistered</span><span class="bytes">ada@example.com</span></li>
+          <li><span class="position">2</span><span>EmailRegistered</span><span class="bytes">bob@example.com</span></li>
+          <li><span class="position">3</span><span>EmailRegistered</span><span class="bytes">cleo@example.com</span></li>
+          <li><span class="position">4</span><span>EmailRegistered</span><span class="bytes">dan@example.com</span></li>
+          <li class="mark">Checkpoint of the last read</li>
+          <li class="new"><span class="position">5</span><span>EmailRegistered</span><span class="bytes">eve@example.com</span></li>
+          <li class="new"><span class="position">6</span><span>EmailRegistered</span><span class="bytes">finn@example.com</span></li>
+        </ol>
+        <figcaption>The next read returns only the two events after the checkpoint.</figcaption>
+      </figure>
+      <p>The store keeps nothing for you here. What you built and the checkpoint stay in your application. After a restart the first read gets everything again.</p>
+    </section>
+
+    <section class="band night split">
+      <h2>What the Store Leaves Out</h2>
+      <ul class="plain">
+        <li>There is no update and no delete. A stored event stays as it is.</li>
+        <li>The store does not read your payload.</li>
+        <li>The store keeps no state for a caller.</li>
+        <li>Only one process can open the storage file.</li>
+      </ul>
+      <p>The page <a href="examples.html">Examples</a> shows all of this in one small program.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>ActaDB is built by Rico Fritzsche. It is licensed under MIT or Apache-2.0, at your option.</p>
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="examples.html">Examples</a>
+      <a href="insights.html">Insights</a>
+      <a href="https://github.com/ricofritzsche/actadb">GitHub</a>
+    </nav>
+  </footer>
+</body>
+</html>

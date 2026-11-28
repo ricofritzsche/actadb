@@ -1,0 +1,561 @@
+/* ActaDB website. Three colors, no scripts, no outside resources. */
+
+:root {
+  --lemon: #F6D906;
+  --night: #121212;
+  --lavender: #8B3DFF;
+  --white: #FFFFFF;
+  --lemon-soft: rgba(246, 217, 6, 0.32);
+
+  --display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --text: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  --edge: clamp(1.25rem, 5vw, 4.5rem);
+  --measure: 39rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--white);
+  color: var(--night);
+  font-family: var(--text);
+  font-size: 1.1875rem;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  margin: 0;
+}
+
+h2 {
+  font-size: clamp(1.9rem, 4.2vw, 2.9rem);
+  margin-bottom: 1.5rem;
+}
+
+p,
+ul,
+ol {
+  margin: 0 0 1.25rem;
+}
+
+a {
+  color: var(--lavender);
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.18em;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--lavender);
+  outline-offset: 3px;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  background: var(--lemon-soft);
+  padding: 0.08em 0.3em;
+}
+
+/* Header */
+
+.top {
+  background: var(--lemon);
+  padding: 1.5rem var(--edge) 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  font-family: var(--display);
+}
+
+.wordmark {
+  color: var(--night);
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+
+.top nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.top nav a {
+  color: var(--night);
+  text-decoration: none;
+  padding-bottom: 0.2rem;
+  border-bottom: 0.2rem solid transparent;
+}
+
+.top nav a:hover,
+.top nav a[aria-current="page"] {
+  border-bottom-color: var(--night);
+}
+
+/* Bands */
+
+.band {
+  padding: clamp(3rem, 8vw, 6rem) var(--edge);
+}
+
+.band > * {
+  max-width: var(--measure);
+}
+
+.band > .wide {
+  max-width: 50rem;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 50rem);
+  gap: 0 3rem;
+  align-items: start;
+}
+
+.split > h2 {
+  grid-column: 1;
+  grid-row: 1 / span 30;
+}
+
+.split > :not(h2) {
+  grid-column: 2;
+}
+
+.white + .white {
+  padding-top: 0;
+}
+
+.lemon {
+  background: var(--lemon);
+}
+
+.night {
+  background: var(--night);
+  color: var(--white);
+}
+
+.lavender {
+  background: var(--lavender);
+  color: var(--white);
+}
+
+.night a,
+.lavender a {
+  color: var(--white);
+}
+
+.night a:focus-visible,
+.lavender a:focus-visible {
+  outline-color: var(--lemon);
+}
+
+.night h2 {
+  color: var(--lemon);
+}
+
+.night :not(pre) > code,
+.lavender :not(pre) > code {
+  background: none;
+  color: var(--lemon);
+  padding: 0;
+}
+
+.lemon a {
+  color: var(--night);
+}
+
+.lemon :not(pre) > code {
+  background: rgba(18, 18, 18, 0.1);
+}
+
+/* Hero of the home page and head of the other pages */
+
+.hero {
+  padding-top: clamp(3rem, 9vw, 7rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 3rem clamp(2rem, 6vw, 5rem);
+  align-items: end;
+}
+
+.hero > * {
+  max-width: none;
+}
+
+.hero h1 {
+  font-size: clamp(3.1rem, 8.6vw, 7rem);
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  margin-bottom: 2rem;
+}
+
+.head h1 {
+  font-size: clamp(2.6rem, 6.4vw, 5rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  margin-bottom: 1.75rem;
+  max-width: 16ch;
+}
+
+.lead {
+  font-size: 1.35rem;
+  line-height: 1.45;
+  max-width: 33rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.75rem;
+  margin: 2rem 0 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.actions a {
+  color: var(--night);
+}
+
+.actions .main {
+  background: var(--night);
+  color: var(--lemon);
+  text-decoration: none;
+  padding: 0.85rem 1.4rem;
+}
+
+.actions .main:hover {
+  background: var(--lavender);
+  color: var(--white);
+}
+
+/* The sequence of events */
+
+.ledger {
+  list-style: none;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.ledger li {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, auto) minmax(0, 1fr);
+  gap: 0 1rem;
+  background: var(--night);
+  color: var(--white);
+  padding: 0.8rem 1rem;
+  margin-bottom: 0.3rem;
+}
+
+.ledger .position {
+  color: var(--lemon);
+  text-align: right;
+}
+
+.ledger .bytes {
+  overflow-wrap: anywhere;
+  opacity: 0.78;
+}
+
+.ledger .new {
+  background: var(--lavender);
+}
+
+.ledger .new .position,
+.ledger .new .bytes {
+  color: var(--white);
+  opacity: 1;
+}
+
+.ledger .mark {
+  display: block;
+  background: none;
+  color: inherit;
+  border-top: 0.2rem dashed currentColor;
+  margin: 0.9rem 0 0.6rem;
+  padding: 0.4rem 0 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.hero .ledger .new {
+  animation: append 0.55s 0.5s both cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes append {
+  from {
+    opacity: 0;
+    transform: translateY(-0.9rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .hero .ledger .new {
+    animation: none;
+  }
+}
+
+.note {
+  font-family: var(--display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0;
+}
+
+figure {
+  margin: 2.25rem 0;
+}
+
+figcaption {
+  font-family: var(--display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-top: 0.9rem;
+}
+
+/* Code and program output */
+
+pre {
+  background: var(--night);
+  color: var(--white);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  margin: 1.75rem 0;
+  padding: 1.25rem 1.4rem;
+  overflow-x: auto;
+  tab-size: 4;
+}
+
+pre code {
+  background: none;
+  font-size: inherit;
+  padding: 0;
+}
+
+pre b {
+  color: var(--lemon);
+  font-weight: inherit;
+}
+
+pre i {
+  font-style: normal;
+  opacity: 0.62;
+}
+
+.night pre {
+  border: 0.12rem solid var(--lemon);
+}
+
+.band > pre {
+  max-width: 50rem;
+}
+
+/* Steps of two requests that meet */
+
+.steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 2.25rem 0;
+  padding: 0;
+  font-family: var(--display);
+  font-size: 1.02rem;
+  line-height: 1.4;
+}
+
+.steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 1.6rem 6.4rem minmax(0, 1fr);
+  gap: 0 0.9rem;
+  align-items: baseline;
+  padding: 0.85rem 0;
+  border-top: 0.12rem solid var(--night);
+}
+
+.steps li:last-child {
+  border-bottom: 0.12rem solid var(--night);
+}
+
+.steps li::before {
+  content: counter(step);
+  font-weight: 900;
+}
+
+.who {
+  font-weight: 800;
+  font-size: 0.9rem;
+  padding: 0.2rem 0.5rem;
+  background: var(--night);
+  color: var(--white);
+  text-align: center;
+}
+
+.who.second {
+  background: var(--lavender);
+}
+
+.steps strong {
+  background: var(--lemon);
+  padding: 0 0.3rem;
+}
+
+/* Lists in the text */
+
+.plain {
+  padding-left: 1.2rem;
+}
+
+.plain li {
+  margin-bottom: 0.6rem;
+  padding-left: 0.3rem;
+}
+
+.plain li::marker {
+  color: var(--lavender);
+}
+
+.figures {
+  list-style: none;
+  padding: 0;
+  margin: 2rem 0;
+  font-family: var(--display);
+}
+
+.figures li {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 0 1.5rem;
+  align-items: baseline;
+  padding: 0.8rem 0;
+  border-top: 0.12rem solid var(--night);
+  font-weight: 600;
+}
+
+.figures li:last-child {
+  border-bottom: 0.12rem solid var(--night);
+}
+
+.figures b {
+  font-size: 1.6rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.name {
+  font-size: 1.45rem;
+  line-height: 1.45;
+}
+
+/* Footer */
+
+.foot {
+  background: var(--night);
+  border-top: 0.3rem solid var(--lemon);
+  color: var(--white);
+  padding: 3rem var(--edge);
+  font-family: var(--display);
+  font-size: 0.98rem;
+  line-height: 1.5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1.5rem 3rem;
+}
+
+.foot p {
+  margin: 0;
+  max-width: 30rem;
+}
+
+.foot a {
+  color: var(--lemon);
+}
+
+.foot a:focus-visible {
+  outline-color: var(--lemon);
+}
+
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  font-weight: 600;
+}
+
+@media (max-width: 64rem) {
+  .split {
+    display: block;
+  }
+}
+
+@media (max-width: 52rem) {
+  body {
+    font-size: 1.09rem;
+  }
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  .lead {
+    font-size: 1.2rem;
+  }
+  .ledger {
+    font-size: 0.82rem;
+  }
+  .ledger li {
+    grid-template-columns: 1.4rem minmax(0, auto) minmax(0, 1fr);
+    gap: 0 0.6rem;
+    padding: 0.7rem 0.75rem;
+  }
+  .steps li {
+    grid-template-columns: 1.3rem 5.6rem minmax(0, 1fr);
+    gap: 0 0.6rem;
+  }
+  .figures li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  pre {
+    font-size: 0.8rem;
+    padding: 1rem;
+  }
+  .name {
+    font-size: 1.25rem;
+  }
+}

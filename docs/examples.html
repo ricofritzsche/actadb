@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ActaDB example: every email address only once</title>
+  <meta name="description" content="A small program that registers every email address only once with ActaDB, first with a full read for every request and then with kept addresses.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F6D906'/%3E%3Crect x='6' y='7' width='20' height='4' fill='%23121212'/%3E%3Crect x='6' y='14' width='20' height='4' fill='%23121212'/%3E%3Crect x='6' y='21' width='20' height='4' fill='%238B3DFF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="wordmark" href="index.html">ActaDB</a>
+    <nav aria-label="Pages">
+      <a href="how-it-works.html">How it works</a>
+      <a href="examples.html" aria-current="page">Examples</a>
+      <a href="insights.html">Insights</a>
+      <a href="https://github.com/ricofritzsche/actadb">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="band lemon head">
+      <h1>Every Email Address Only Once</h1>
+      <p class="lead">The uniqueness of email addresses is a very common example, and it is small enough to fit into one file. An address can be registered only once. The program does this in two ways, and it prints what each request read and how long it took.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>Run It</h2>
+      <p>The whole program is <a href="https://github.com/ricofritzsche/actadb/blob/main/examples/unique-email/src/main.rs">one file</a>. You run it from the root of the repository.</p>
+      <pre><code>git clone https://github.com/ricofritzsche/actadb
+cd actadb
+cargo run --release -p unique-email</code></pre>
+      <p>Every registered address is one <code>EmailRegistered</code> event, and its payload is the address.</p>
+      <pre><code>fn registered(email: &amp;str) -&gt; Event {
+    Event {
+        event_type: EMAIL_REGISTERED.to_string(),
+        payload: email.as_bytes().to_vec(),
+    }
+}</code></pre>
+    </section>
+
+    <section class="band white split">
+      <h2>Way One: Read Everything</h2>
+      <p>Every request reads all <code>EmailRegistered</code> events, checks whether the address is among them, and appends with the token of its read.</p>
+      <pre><code>fn register_with_full_read(
+    store: &amp;EventStore,
+    email: &amp;str,
+) -&gt; Result&lt;(Registration, usize), StoreError&gt; {
+    let mut records_read = 0;
+    for _attempt in 1..=3 {
+        let selection = <b>store.query(&amp;Query::event_types([EMAIL_REGISTERED]))?</b>;
+        records_read += selection.records.len();
+        let taken = selection
+            .records
+            .iter()
+            .any(|record| record.payload == email.as_bytes());
+        if taken {
+            return Ok((Registration::Taken, records_read));
+        }
+        match <b>store.append(vec![registered(email)], Some(selection.token))?</b> {
+            Commit::Appended { .. } =&gt; return Ok((Registration::Registered, records_read)),
+            Commit::Conflict =&gt; continue,
+        }
+    }
+    Ok((Registration::NotProcessed, records_read))
+}</code></pre>
+      <p>This is all the code the rule needs. Its cost is the read, because a request reads every registered address every time.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>Way Two: Keep What You Read</h2>
+      <p>The program keeps the addresses it has read, together with the checkpoint of its last read. Only the first request reads everything. Every later request reads what was stored after the checkpoint and adds it to the kept addresses.</p>
+      <pre><code>struct KnownEmails {
+    emails: BTreeSet&lt;Vec&lt;u8&gt;&gt;,
+    checkpoint: Option&lt;Checkpoint&gt;,
+}
+
+fn register_with_kept_emails(
+    store: &amp;EventStore,
+    known: &amp;mut KnownEmails,
+    email: &amp;str,
+) -&gt; Result&lt;(Registration, usize), StoreError&gt; {
+    let mut records_read = 0;
+    for _attempt in 1..=3 {
+        let selection = match &amp;known.checkpoint {
+            None =&gt; store.query(&amp;Query::event_types([EMAIL_REGISTERED]))?,
+            Some(checkpoint) =&gt; <b>store.query_after(checkpoint)?</b>,
+        };
+        records_read += selection.records.len();
+        for record in selection.records {
+            known.emails.insert(record.payload);
+        }
+        <b>known.checkpoint = Some(selection.checkpoint);</b>
+        if known.emails.contains(email.as_bytes()) {
+            return Ok((Registration::Taken, records_read));
+        }
+        match store.append(vec![registered(email)], Some(selection.token))? {
+            Commit::Appended { .. } =&gt; return Ok((Registration::Registered, records_read)),
+            Commit::Conflict =&gt; continue,
+        }
+    }
+    Ok((Registration::NotProcessed, records_read))
+}</code></pre>
+      <p>Notice that the append is the same as in way one. Only the read changed.</p>
+    </section>
+
+    <section class="band night split">
+      <h2>What It Prints</h2>
+      <p>The program first stores 100,000 registered addresses. This is the output on my machine.</p>
+      <pre><code>100000 email addresses are registered.
+
+Way 1, full read: every request reads all registered addresses.
+  ada@example.com    Registered   records read: 100000   time:  44.39 ms
+  ada@example.com    Taken        records read: 100001   time:  36.70 ms
+  bob@example.com    Registered   records read: 100001   time:  46.49 ms
+
+Way 2, kept addresses: only the first request reads all registered addresses.
+  cleo@example.com   Registered   records read: 100002   time:  52.18 ms
+  cleo@example.com   Taken        records read:      1   time:   0.01 ms
+  dan@example.com    Registered   records read:      0   time:   6.13 ms
+
+The condition: an append is refused when an address was registered after the read.
+  eve@example.com    Conflict
+  eve@example.com    Taken        records read:      2   time:   0.01 ms</code></pre>
+      <p>In way one every request reads about 100,000 records and takes around 40 ms. In way two the second request reads one record, the one that the first request appended itself, and it answers in a fraction of a millisecond. The request for <code>dan@example.com</code> reads nothing and still takes 6 ms. That is the time of the append.</p>
+      <p>The last part shows the condition. A request reads, then <code>eve@example.com</code> is registered by another request, and then the first request appends with the token of its read. The store answers with a conflict and stores nothing.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>Which Way to Use</h2>
+      <p>Start with way one. It is simple, and with up to about 100,000 events of the queried types a typical request stays under 50 ms on my machine. Move to way two when the read becomes too slow for you. The page <a href="insights.html">Insights</a> describes what you have to take care of then.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>ActaDB is built by Rico Fritzsche. It is licensed under MIT or Apache-2.0, at your option.</p>
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="examples.html">Examples</a>
+      <a href="insights.html">Insights</a>
+      <a href="https://github.com/ricofritzsche/actadb">GitHub</a>
+    </nav>
+  </footer>
+</body>
+</html>

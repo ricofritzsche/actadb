@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ActaDB: an embedded event store for Rust</title>
+  <meta name="description" content="ActaDB is an embedded event store for Rust. It keeps the events of an application in one file, in the order in which they happened.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F6D906'/%3E%3Crect x='6' y='7' width='20' height='4' fill='%23121212'/%3E%3Crect x='6' y='14' width='20' height='4' fill='%23121212'/%3E%3Crect x='6' y='21' width='20' height='4' fill='%238B3DFF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="wordmark" href="index.html">ActaDB</a>
+    <nav aria-label="Pages">
+      <a href="how-it-works.html">How it works</a>
+      <a href="examples.html">Examples</a>
+      <a href="insights.html">Insights</a>
+      <a href="https://github.com/ricofritzsche/actadb">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="band lemon hero">
+      <div>
+        <h1>Simply store what happened.</h1>
+        <p class="lead">ActaDB is an embedded event store for Rust. It keeps the events of an application in one file, in the order in which they happened, and it never changes or removes one.</p>
+        <p class="actions"><a class="main" href="#get-started">Get started</a> <a href="how-it-works.html">See how it works</a></p>
+      </div>
+      <div>
+        <ol class="ledger">
+          <li><span class="position">1</span><span>EmailRegistered</span><span class="bytes">ada@example.com</span></li>
+          <li><span class="position">2</span><span>EmailRegistered</span><span class="bytes">bob@example.com</span></li>
+          <li><span class="position">3</span><span>EmailRegistered</span><span class="bytes">cleo@example.com</span></li>
+          <li class="new"><span class="position">4</span><span>EmailRegistered</span><span class="bytes">dan@example.com</span></li>
+        </ol>
+        <p class="note">Every event gets the next position. A stored event stays as it is.</p>
+      </div>
+    </section>
+
+    <section class="band night split">
+      <h2>Two Functions</h2>
+      <p>The store has two functions, query and append. A query returns the events of the event types you ask for. An append stores new events, and it can carry one condition: store them only if no event of these types was stored since my read.</p>
+      <pre><code>let selection = <b>store.query</b>(&amp;Query::event_types(["EmailRegistered"]))?;
+
+<i>// compute your result from selection.records</i>
+
+<b>store.append</b>(vec![event], Some(selection.token))?;</code></pre>
+      <p>The token comes from the read and goes into the append. If another event of these types arrived in between, the store answers with a conflict and stores nothing. The application then reads again.</p>
+      <p>This condition is all an application needs to keep a rule. An email address is registered only once, and stock is reserved only while it is available.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>Why I Built It</h2>
+      <p>In my view Event Sourcing should be the standard way to build business applications. Many teams I talk to avoid it, because they see too many concepts and too much technology. However, storing what happened is the simplest thing an application can do. It needs concepts and an integration that are just as simple.</p>
+      <p>For this reason ActaDB knows very little. An event is a position, a type and some bytes. The store never opens a payload, so you do not have to design tags or a payload index before you write the first event.</p>
+      <p>I built the store for a warehouse example and measured it with up to one million events. The results looked quite good, so I moved the store into its own library.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>Where It Fits</h2>
+      <p>ActaDB is made for applications that run as one process and store a modest number of events, such as in-house tools, back offices and small products. I think this describes most business applications.</p>
+      <p>It is not made for several instances that share one store, and it is not made for very high write traffic. The page <a href="insights.html">Insights</a> shows what I measured and where the limits are.</p>
+    </section>
+
+    <section class="band lemon split" id="get-started">
+      <h2>Get Started</h2>
+      <p>ActaDB is young. Its version is 0.1.0, it is not on crates.io yet, and its interface can still change. Until it is published you can use it from the repository.</p>
+      <pre><code>[dependencies]
+actadb = { git = "https://github.com/ricofritzsche/actadb" }</code></pre>
+      <p>This small program stores one event and reads it back.</p>
+      <pre><code>use std::path::Path;
+
+use actadb::{Event, EventStore, Query, StoreError};
+
+fn main() -&gt; Result&lt;(), StoreError&gt; {
+    let store = <b>EventStore::open</b>(Path::new("events.redb"))?;
+
+    let event = Event {
+        event_type: "EmailRegistered".to_string(),
+        payload: b"ada@example.com".to_vec(),
+    };
+    <b>store.append</b>(vec![event], None)?;
+
+    let selection = <b>store.query</b>(&amp;Query::event_types(["EmailRegistered"]))?;
+    for record in &amp;selection.records {
+        println!("{} {}", record.position, record.event_type);
+    }
+    Ok(())
+}</code></pre>
+      <p>The payload is bytes. ActaDB does not look inside, so you can use JSON, MessagePack or plain text.</p>
+      <p>Next, read <a href="how-it-works.html">how it works</a> or run the <a href="examples.html">example</a>.</p>
+    </section>
+
+    <section class="band lavender split">
+      <h2>The Name</h2>
+      <p class="name"><em>Acta</em> is Latin for &ldquo;things that have been done&rdquo;. In ancient Rome the <em>Acta Diurna</em> were the daily public notices of what had happened in the city, posted in places such as the Forum. ActaDB keeps this kind of record for an application: what happened, in the order it happened.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>ActaDB is built by Rico Fritzsche. It is licensed under MIT or Apache-2.0, at your option.</p>
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="examples.html">Examples</a>
+      <a href="insights.html">Insights</a>
+      <a href="https://github.com/ricofritzsche/actadb">GitHub</a>
+    </nav>
+  </footer>
+</body>
+</html>
