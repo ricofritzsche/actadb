@@ -66,6 +66,17 @@ The public interface is what `crates/actadb/src/lib.rs` re-exports. A user of th
 - Only the human publishes. No task runs `cargo publish` without `--dry-run`, and no task runs `cargo login`, `cargo yank` or `cargo owner`.
 - `cargo publish --dry-run` does all checks without the upload. A task runs it only when the prompt asks for it.
 
+## Releases
+
+A release is a version of `actadb` and `actadb-inspect` on crates.io. Both crates always carry the same version and are released together.
+
+- A release happens when the human decides it. A commit, a push or a merge never releases anything.
+- A change under `docs/`, in a skill, in `AGENTS.md`, in the README of the repository or under `examples/` needs no release. The website is live with the push to `main`.
+- A change in a crate under `crates/`, including its `README.md`, reaches crates.io only with the next release.
+- A task prepares a release only when the prompt asks for it and names the version. It sets the version in both crate manifests and in the dependency of `actadb-inspect` on `actadb`, adds the entry to `CHANGELOG.md`, and runs `cargo publish --dry-run -p actadb -p actadb-inspect`.
+- `CHANGELOG.md` in the root has one entry per released version, the newest first. An entry has the version as its heading and a few lines on what changed for a user of the crates.
+- The human does the rest on the release commit: `cargo publish -p actadb`, then `cargo publish -p actadb-inspect`, then the tag `v<version>`, then the push of the commit and the tag.
+
 ## Sources
 
 The Cargo Book, `https://doc.rust-lang.org/stable/cargo/`:

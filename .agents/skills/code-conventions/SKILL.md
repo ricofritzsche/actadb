@@ -12,6 +12,7 @@ actadb/
   AGENTS.md
   .agents/skills/        skills for this repository
   README.md              what ActaDB is, its crates, its examples, build and test, license
+  CHANGELOG.md           one entry per released version
   Cargo.toml             one Cargo workspace
   Cargo.lock             committed
   LICENSE-APACHE         text of the Apache License, Version 2.0
