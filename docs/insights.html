@@ -50,7 +50,7 @@
         <li><b>6.1 ms</b><span>in way two, for a request that registers an address</span></li>
         <li><b>0.01 ms</b><span>in way two, for a request that finds the address taken</span></li>
       </ul>
-      <p>The 6.1 ms are the time of the append. Only the first request of way two reads everything once, and it took 52 ms.</p>
+      <p>The 6.1 ms are the time of the append. Only the first request of way two reads all registered addresses, and it took 52 ms.</p>
     </section>
 
     <section class="band white split">
@@ -68,8 +68,8 @@
         <div>
           <h3>Way two</h3>
           <ul class="plain">
-            <li>It reads everything once and then only what is new.</li>
-            <li>It keeps its result in the memory of the application. After a restart the first request reads everything again.</li>
+            <li>The first request reads all events of its types. Every later request reads only what is new.</li>
+            <li>It keeps its result in the memory of the application. After a restart the first request reads all events of its types again.</li>
             <li>The time of a request does not depend on the size of the store.</li>
             <li>With several threads it needs one lock per request.</li>
           </ul>
