@@ -34,10 +34,11 @@ A read after a checkpoint returns the records that match the query of the checkp
 8. The storage engine is redb. Its types do not appear in the public interface of the crate.
 9. The crate has no knowledge of a domain: no event type, no rule and no name of an application appears in it.
 10. A second table indexes every record by event type and position. A query and the conflict check read through this index and never scan all records. The index entry is written in the same transaction as its record.
-11. `EventReader` opens a storage file read-only and lists its records in the order of their positions. It is for tools that show stored data to a person.
+11. `EventReader` opens a storage file read-only and lists its records in the order of their positions. It is for tools that show stored data to a person. It also opens a file that a process has open as a store, and a later read returns what that process has stored since.
 12. The checkpoint is a type whose fields are private to the crate. Code outside the crate cannot create one, read its fields or change it. It is not `Clone`. Its `Debug` output shows no value. A read takes it by reference, so one checkpoint serves any number of reads.
 13. `query` and `query_after` run the same read, the function `read_selection`: the matching records after a position and the last position of the store, in one read transaction. `query` starts at position 0, `query_after` at the position of the checkpoint. The token and the checkpoint of a read carry the same query and the same position.
 14. The store keeps no state for a caller. It stores no checkpoint and nothing that a caller has built from records.
+15. The store and the reader open the file in the redb concurrency mode `SingleWriter`: one process writes, and other processes read the file at the same time. A second store on the same file is refused with a storage error.
 
 ## Public interface
 
@@ -59,6 +60,7 @@ A conflict is a normal result, not an error. `Err` is for technical failure. A c
 - Every guarantee of the store has a test, in the folder of the code it tests.
 - The store has tests for both cases of an append with a token: no matching record after the position, and a matching record after the position.
 - `query_after` has tests for: only the later records of its types, no records when only another type followed, reads in a row, a checkpoint of an empty store, the order with 2 types, and both cases of an append with its token.
+- The reader has a test that it opens a file beside an open store and returns a later append. The store has a test that a second store on the same file is refused.
 - A test that needs a storage file creates it in a temporary directory.
 
 ## Review checklist
@@ -73,4 +75,5 @@ Flag any of these:
 - The check and the write of an append in 2 transactions.
 - A query or a conflict check that reads all records instead of the type index.
 - The payload read or decoded by the store.
+- The store or the reader opening the file in another concurrency mode than `SingleWriter`.
 - Domain names inside the crate, or redb types in its public interface.

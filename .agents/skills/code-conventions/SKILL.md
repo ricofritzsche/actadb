@@ -121,6 +121,7 @@ The folder `docs/` is the public website of ActaDB. GitHub Pages serves it from 
 
 - Every process that runs longer than a few seconds prints, at a fixed interval, the phase it is in, how far it is within the phase, and the elapsed time.
 - A step that cannot report progress is split until it can.
+- A tool that waits for new records prints one line when it starts to wait: the phase, the number of records so far and the elapsed time. While it waits it prints the records as they are stored and no further progress line.
 
 ## Removing what is no longer needed
 
