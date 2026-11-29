@@ -92,7 +92,7 @@
     <section class="band night split">
       <h2>The Limits</h2>
       <ul class="plain">
-        <li>Only one process can open the storage file. You cannot run two instances of an application on the same store.</li>
+        <li>Only one process can write to the storage file. You cannot run two instances of an application on the same store. A tool can read the file while the application runs.</li>
         <li>The store writes one batch at a time. That gave about 150 writes per second on my machine.</li>
         <li>A query loads all matching events into memory.</li>
         <li>In way one a request gets slower with every event of its types.</li>

@@ -100,7 +100,7 @@ fn main() -&gt; Result&lt;(), StoreError&gt; {
       <pre><code>1 EmailRegistered
 2 EmailRegistered</code></pre>
       <p>The second run stored the address again. <code>None</code> means that the append has no condition, so the store takes every event. To keep an address unique, the append needs the token of a read, as shown above.</p>
-      <p>The payload is bytes. ActaDB does not look inside, so you can use JSON, MessagePack or plain text. The tool <a href="https://github.com/ricofritzsche/actadb/tree/main/crates/actadb-inspect">actadb-inspect</a> lists the records of a file. It shows MessagePack as JSON, text as text and everything else as hex.</p>
+      <p>The payload is bytes. ActaDB does not look inside, so you can use JSON, MessagePack or plain text. The tool <a href="https://github.com/ricofritzsche/actadb/tree/main/crates/actadb-inspect">actadb-inspect</a> lists the records of a file, also while the application runs. With <code>--follow</code> it stays open and prints every new record. It shows MessagePack as JSON, text as text and everything else as hex.</p>
       <p>Next, read <a href="how-it-works.html">how it works</a> or run the <a href="examples.html">example</a>.</p>
     </section>
 
