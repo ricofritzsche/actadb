@@ -1,6 +1,6 @@
-# Example: the stock of a warehouse
+# Example: a warehouse app
 
-This example is an application on ActaDB. It keeps the stock of a warehouse: goods are received, reserved for an order, issued and counted. It has 5 commands and 2 queries, and an HTTP API to call them. Events are the only thing it stores.
+This example is a warehouse app built on ActaDB. You receive goods, reserve them for an order, issue them, release a reservation and count stock. It has 5 commands and 2 queries behind an HTTP API, and events are the only thing it stores.
 
 It shows 3 things:
 

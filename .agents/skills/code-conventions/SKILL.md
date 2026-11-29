@@ -26,7 +26,7 @@ actadb/
     actadb-inspect/      tool crate: lists the records of a storage file
   examples/
     unique-email/        example crate: registers every email address only once, in 2 ways
-    warehouse/           example application: the stock of a warehouse with an HTTP API
+    warehouse/           example application: a warehouse app with an HTTP API
       README.md          what the example shows, how to run it, how it is built
       crates/
         providers/       the clock and the identifier source

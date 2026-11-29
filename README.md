@@ -20,7 +20,7 @@ The website explains how the store works, shows an example and says what was mea
 | Example | Shows |
 |---|---|
 | [`unique-email`](examples/unique-email/README.md) | Every email address is registered only once: first with a full read for every request, then with kept addresses and a read of only what is new |
-| [`warehouse`](examples/warehouse/README.md) | An application on the stock of a warehouse, with 5 commands, 2 queries and an HTTP API. Four commands and the stock levels keep what they built from the events and read only what is new. The stock ledger reads all its events for every request |
+| [`warehouse`](examples/warehouse/README.md) | A warehouse app with an HTTP API: receive goods, reserve them for an order, issue them and count stock. It shows how an application with several commands and queries is built on ActaDB |
 
 `unique-email` is one program in one file. `warehouse` is an application in 3 crates. Both are run from the root, and their READMEs give the command.
 
