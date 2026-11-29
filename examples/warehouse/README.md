@@ -117,7 +117,7 @@ A rejection is a normal answer: a rule of the capability said no, and nothing wa
 
 The payload of an event is a MessagePack map with field names. The store does not read it. Every capability declares the event it writes and the events it reads in its own file `events.rs`, and a reading capability declares only the fields it uses. There is no shared module for events.
 
-`actadb-inspect` lists the stored events. Stop the application first, because the tool cannot open the file while the application has it open:
+`actadb-inspect` lists the stored events, also while the application runs. With `--follow` at the end of the command it stays open and prints every event that the application stores:
 
 ```sh
 cargo run --release -p actadb-inspect -- /tmp/warehouse.redb
@@ -215,5 +215,5 @@ The conflict tests use the clock to stop a command between its read and its appe
 
 ## Limits
 
-- One process can open a storage file. A second instance of the application on the same file does not start.
+- One process can write to a storage file. A second instance of the application on the same file does not start. `actadb-inspect` can read the file at the same time.
 - A query names event types, so the condition of an append is wide: every new event of one of these types counts, also when it belongs to another item. The page [Insights](https://ricofritzsche.github.io/actadb/insights.html) of the website shows what this means under load.
