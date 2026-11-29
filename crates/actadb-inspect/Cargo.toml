@@ -6,7 +6,7 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 description = "Lists the records of an ActaDB storage file, one line per record."
-keywords = ["event-sourcing", "event-store", "actadb", "cli"]
+keywords = ["event-sourcing", "event-store", "actadb", "cli", "dcb"]
 categories = ["command-line-utilities", "database"]
 
 [dependencies]

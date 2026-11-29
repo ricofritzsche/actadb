@@ -6,7 +6,7 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 description = "An embedded, append-only event store in one file, with query and conditional append."
-keywords = ["event-sourcing", "event-store", "embedded", "database", "redb"]
+keywords = ["event-sourcing", "event-store", "embedded", "database", "dcb"]
 categories = ["database-implementations"]
 
 [dependencies]
