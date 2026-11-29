@@ -20,8 +20,9 @@ The website explains how the store works, shows an example and says what was mea
 | Example | Shows |
 |---|---|
 | [`unique-email`](examples/unique-email/README.md) | Every email address is registered only once: first with a full read for every request, then with kept addresses and a read of only what is new |
+| [`warehouse`](examples/warehouse/README.md) | An application on the stock of a warehouse, with 5 commands, 2 queries and an HTTP API. Every capability that reads keeps what it built from the events and reads only what is new |
 
-An example is one program in one file. It is run from the root, for instance with `cargo run --release -p unique-email`.
+`unique-email` is one program in one file. `warehouse` is an application in 3 crates. Both are run from the root, and their READMEs give the command.
 
 ## Build and test
 
