@@ -1,6 +1,7 @@
 mod command;
 mod context;
 mod events;
+mod kept_context;
 mod process;
 #[expect(
     clippy::module_inception,
@@ -13,6 +14,7 @@ mod reservation_release;
 mod reservation_release_rejection;
 
 pub use command::ReleaseReservation;
+pub(crate) use kept_context::KeptContext;
 pub use process::process_release_reservation;
 pub use release_reservation_error::ReleaseReservationError;
 pub use reservation_id::ReservationId;
@@ -25,6 +27,8 @@ mod tests_calculation;
 mod tests_conflict;
 #[cfg(test)]
 mod tests_context;
+#[cfg(test)]
+mod tests_kept_context;
 #[cfg(test)]
 mod tests_process;
 #[cfg(test)]

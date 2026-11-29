@@ -1,6 +1,7 @@
 use actadb::EventRecord;
 
-use super::context::{ReleaseReservationContext, fold};
+use super::context::ReleaseReservationContext;
+use super::kept_context::KeptContext;
 use super::{ReleaseReservationError, ReservationId};
 
 pub(super) const RECEIPT: &[u8] = &[
@@ -23,13 +24,23 @@ pub(super) const RELEASE: &[u8] = &[
     0x5F, 0x61, 0x74, 0xCD, 0x03, 0xE8,
 ];
 
-fn record(position: u64, event_type: &str, payload: &[u8]) -> EventRecord {
+pub(super) fn record(position: u64, event_type: &str, payload: &[u8]) -> EventRecord {
     EventRecord {
         position,
         recorded_at: 1000,
         event_type: event_type.to_owned(),
         payload: payload.to_vec(),
     }
+}
+
+/// The context of one reservation after one read of all records.
+fn fold(
+    records: &[EventRecord],
+    reservation_id: &ReservationId,
+) -> Result<ReleaseReservationContext, ReleaseReservationError> {
+    let mut kept = KeptContext::default();
+    kept.add(records)?;
+    Ok(kept.context(reservation_id))
 }
 
 #[test]

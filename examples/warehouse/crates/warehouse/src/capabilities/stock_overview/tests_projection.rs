@@ -1,6 +1,7 @@
 use actadb::EventRecord;
 
-use super::{StockLevel, StockOverviewError, projection::fold};
+use super::kept_projection::KeptProjection;
+use super::{StockLevel, StockLevels, StockOverviewError};
 
 pub(super) const RECEIPT: &[u8] = &[
     0x84, 0xA3, 0x73, 0x6B, 0x75, 0xA3, 0x41, 0x2D, 0x31, 0xA8, 0x71, 0x75, 0x61, 0x6E, 0x74, 0x69,
@@ -29,6 +30,13 @@ pub(super) fn record(position: u64, event_type: &str, payload: &[u8]) -> EventRe
         event_type: event_type.to_owned(),
         payload: payload.to_vec(),
     }
+}
+
+/// The stock levels after one read of all records.
+pub(super) fn fold(records: &[EventRecord]) -> Result<StockLevels, StockOverviewError> {
+    let mut kept = KeptProjection::default();
+    kept.add(records)?;
+    Ok(kept.levels())
 }
 
 #[test]

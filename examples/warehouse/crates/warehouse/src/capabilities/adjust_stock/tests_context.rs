@@ -1,5 +1,6 @@
 use super::AdjustStockError;
-use super::context::fold;
+use super::context::AdjustStockContext;
+use super::kept_context::KeptContext;
 use actadb::EventRecord;
 
 pub(super) const RECEIPT: &[u8] = &[
@@ -22,13 +23,20 @@ pub(super) const ADJUSTMENT: &[u8] = &[
     0x74, 0xCD, 0x03, 0xE8,
 ];
 
-fn record(position: u64, event_type: &str, payload: &[u8]) -> EventRecord {
+pub(super) fn record(position: u64, event_type: &str, payload: &[u8]) -> EventRecord {
     EventRecord {
         position,
         recorded_at: 1000,
         event_type: event_type.to_owned(),
         payload: payload.to_vec(),
     }
+}
+
+/// The context of one item after one read of all records.
+fn fold(records: &[EventRecord], sku: &str) -> Result<AdjustStockContext, AdjustStockError> {
+    let mut kept = KeptContext::default();
+    kept.add(records)?;
+    Ok(kept.context(sku))
 }
 
 #[test]

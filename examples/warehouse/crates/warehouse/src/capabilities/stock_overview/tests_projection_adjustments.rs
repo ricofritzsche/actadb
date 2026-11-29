@@ -1,6 +1,6 @@
-use super::tests_projection::{RECEIPT, record};
+use super::StockLevel;
+use super::tests_projection::{RECEIPT, fold, record};
 use super::tests_projection_reservations::RESERVATION;
-use super::{StockLevel, projection::fold};
 
 const ADJUSTMENT: &[u8] = &[
     0x85, 0xA3, 0x73, 0x6B, 0x75, 0xA3, 0x41, 0x2D, 0x31, 0xB0, 0x63, 0x6F, 0x75, 0x6E, 0x74, 0x65,

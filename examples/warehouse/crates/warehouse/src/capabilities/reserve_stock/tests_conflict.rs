@@ -1,9 +1,9 @@
 use std::thread;
 
 use actadb::{Event, Query};
-use providers::{BarrierClock, SequenceSource};
+use providers::{FixedClock, PausingClock, SequenceSource};
 
-use super::tests_context::RECEIPT;
+use super::tests_context::{RECEIPT, RESERVATION};
 use super::tests_process::command;
 use super::{ReservationId, StockReservation, StockReservationRejection, process_reserve_stock};
 use crate::Warehouse;
@@ -15,88 +15,45 @@ pub(super) fn receipt() -> Event {
     }
 }
 
-fn overlap(warehouse: &Warehouse) -> Vec<StockReservation> {
+/// Runs one reservation of 3 and stores `event` after each of the first `conflicts` reads.
+fn reserve_with_records_from_outside(
+    warehouse: &Warehouse,
+    clock: &PausingClock,
+    event: fn() -> Event,
+    conflicts: usize,
+    attempts: usize,
+) -> StockReservation {
     thread::scope(|scope| {
-        let run = || process_reserve_stock(command("A-1", 3), warehouse).unwrap();
-        let first = scope.spawn(run);
-        let second = scope.spawn(run);
-        vec![first.join().unwrap(), second.join().unwrap()]
+        let reservation =
+            scope.spawn(|| process_reserve_stock(command("A-1", 3), warehouse).unwrap());
+        for attempt in 0..attempts {
+            clock.wait_for_caller();
+            if attempt < conflicts {
+                warehouse.store.append(vec![event()], None).unwrap();
+            }
+            clock.release_caller();
+        }
+        reservation.join().unwrap()
     })
 }
 
-#[test]
-fn two_receipts_allow_both_reservations_with_original_ids_at_positions_three_and_four() {
-    let directory = tempfile::tempdir().unwrap();
-    let warehouse = Warehouse::open(
-        &directory.path().join("events.redb"),
-        BarrierClock::new(2, 1000),
-        SequenceSource::new(),
-    )
-    .unwrap();
-    assert_eq!(warehouse.retry_attempts, 3);
+fn reservations(warehouse: &Warehouse) -> Vec<u64> {
     warehouse
         .store
-        .append(vec![receipt(), receipt()], None)
-        .unwrap();
-    let results = overlap(&warehouse);
-    assert!(results.contains(&StockReservation::Reserved {
-        reservation_id: ReservationId("id-1".to_owned())
-    }));
-    assert!(results.contains(&StockReservation::Reserved {
-        reservation_id: ReservationId("id-2".to_owned())
-    }));
-    let selection = warehouse
-        .store
         .query(&Query::event_types(["StockReserved"]))
-        .unwrap();
-    assert_eq!(selection.records.len(), 2);
-    assert_eq!(selection.records[0].position, 3);
-    assert_eq!(selection.records[1].position, 4);
+        .unwrap()
+        .records
+        .iter()
+        .map(|record| record.position)
+        .collect()
 }
 
 #[test]
-fn one_receipt_allows_one_reservation_and_rejects_the_other_after_retry() {
-    let directory = tempfile::tempdir().unwrap();
-    let warehouse = Warehouse::open(
-        &directory.path().join("events.redb"),
-        BarrierClock::new(2, 1000),
-        SequenceSource::new(),
-    )
-    .unwrap();
-    warehouse.store.append(vec![receipt()], None).unwrap();
-    let results = overlap(&warehouse);
-    assert_eq!(
-        results
-            .iter()
-            .filter(|result| matches!(result, StockReservation::Reserved { .. }))
-            .count(),
-        1
-    );
-    assert_eq!(
-        results
-            .iter()
-            .filter(|result| **result
-                == StockReservation::Rejected(StockReservationRejection::InsufficientStock))
-            .count(),
-        1
-    );
-    assert_eq!(
-        warehouse
-            .store
-            .query(&Query::event_types(["StockReserved"]))
-            .unwrap()
-            .records
-            .len(),
-        1
-    );
-}
-
-#[test]
-fn one_attempt_leaves_one_reserved_and_one_not_processed() {
+fn two_reservations_with_one_attempt_each_both_reserve_at_positions_three_and_four() {
     let directory = tempfile::tempdir().unwrap();
     let mut warehouse = Warehouse::open(
         &directory.path().join("events.redb"),
-        BarrierClock::new(2, 1000),
+        FixedClock(1000),
         SequenceSource::new(),
     )
     .unwrap();
@@ -105,28 +62,97 @@ fn one_attempt_leaves_one_reserved_and_one_not_processed() {
         .store
         .append(vec![receipt(), receipt()], None)
         .unwrap();
-    let results = overlap(&warehouse);
+    let results = thread::scope(|scope| {
+        let run = || process_reserve_stock(command("A-1", 3), &warehouse).unwrap();
+        let first = scope.spawn(run);
+        let second = scope.spawn(run);
+        vec![first.join().unwrap(), second.join().unwrap()]
+    });
+    assert!(results.contains(&StockReservation::Reserved {
+        reservation_id: ReservationId("id-1".to_owned())
+    }));
+    assert!(results.contains(&StockReservation::Reserved {
+        reservation_id: ReservationId("id-2".to_owned())
+    }));
+    assert_eq!(reservations(&warehouse), [3, 4]);
+}
+
+#[test]
+fn receipt_from_outside_after_the_read_gives_a_second_attempt_that_reserves_at_position_three() {
+    let directory = tempfile::tempdir().unwrap();
+    let clock = PausingClock::new(1000);
+    let warehouse = Warehouse::open(
+        &directory.path().join("events.redb"),
+        clock.clone(),
+        SequenceSource::new(),
+    )
+    .unwrap();
+    assert_eq!(warehouse.retry_attempts, 3);
+    warehouse.store.append(vec![receipt()], None).unwrap();
     assert_eq!(
-        results
-            .iter()
-            .filter(|result| matches!(result, StockReservation::Reserved { .. }))
-            .count(),
-        1
+        reserve_with_records_from_outside(&warehouse, &clock, receipt, 1, 2),
+        StockReservation::Reserved {
+            reservation_id: ReservationId("id-1".to_owned())
+        }
     );
+    assert_eq!(reservations(&warehouse), [3]);
+}
+
+#[test]
+fn reservation_from_outside_after_the_read_gives_a_second_attempt_that_rejects() {
+    let directory = tempfile::tempdir().unwrap();
+    let clock = PausingClock::new(1000);
+    let warehouse = Warehouse::open(
+        &directory.path().join("events.redb"),
+        clock.clone(),
+        SequenceSource::new(),
+    )
+    .unwrap();
+    warehouse.store.append(vec![receipt()], None).unwrap();
+    let reservation_from_outside = || Event {
+        event_type: "StockReserved".to_owned(),
+        payload: RESERVATION.to_vec(),
+    };
     assert_eq!(
-        results
-            .iter()
-            .filter(|result| **result == StockReservation::NotProcessed)
-            .count(),
-        1
+        reserve_with_records_from_outside(&warehouse, &clock, reservation_from_outside, 1, 2),
+        StockReservation::Rejected(StockReservationRejection::InsufficientStock)
     );
+    assert_eq!(reservations(&warehouse), [2]);
+}
+
+#[test]
+fn one_attempt_and_a_receipt_from_outside_after_the_read_leave_the_command_not_processed() {
+    let directory = tempfile::tempdir().unwrap();
+    let clock = PausingClock::new(1000);
+    let mut warehouse = Warehouse::open(
+        &directory.path().join("events.redb"),
+        clock.clone(),
+        SequenceSource::new(),
+    )
+    .unwrap();
+    warehouse.retry_attempts = 1;
+    warehouse.store.append(vec![receipt()], None).unwrap();
     assert_eq!(
-        warehouse
-            .store
-            .query(&Query::event_types(["StockReserved"]))
-            .unwrap()
-            .records
-            .len(),
-        1
+        reserve_with_records_from_outside(&warehouse, &clock, receipt, 1, 1),
+        StockReservation::NotProcessed
     );
+    assert_eq!(reservations(&warehouse), Vec::<u64>::new());
+}
+
+#[test]
+fn receipts_from_outside_after_all_three_reads_leave_the_command_not_processed() {
+    let directory = tempfile::tempdir().unwrap();
+    let clock = PausingClock::new(1000);
+    let warehouse = Warehouse::open(
+        &directory.path().join("events.redb"),
+        clock.clone(),
+        SequenceSource::new(),
+    )
+    .unwrap();
+    warehouse.store.append(vec![receipt()], None).unwrap();
+    assert_eq!(
+        reserve_with_records_from_outside(&warehouse, &clock, receipt, 3, 3),
+        StockReservation::NotProcessed
+    );
+    assert_eq!(reservations(&warehouse), Vec::<u64>::new());
 }

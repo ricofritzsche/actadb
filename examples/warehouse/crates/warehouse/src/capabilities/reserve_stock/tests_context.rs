@@ -1,7 +1,8 @@
 use actadb::EventRecord;
 
 use super::ReserveStockError;
-use super::context::fold;
+use super::context::ReserveStockContext;
+use super::kept_context::KeptContext;
 
 pub(super) const RECEIPT: &[u8] = &[
     0x84, 0xA3, 0x73, 0x6B, 0x75, 0xA3, 0x41, 0x2D, 0x31, 0xA8, 0x71, 0x75, 0x61, 0x6E, 0x74, 0x69,
@@ -23,13 +24,20 @@ pub(super) const RELEASE: &[u8] = &[
     0x5F, 0x61, 0x74, 0xCD, 0x03, 0xE8,
 ];
 
-fn record(position: u64, event_type: &str, payload: &[u8]) -> EventRecord {
+pub(super) fn record(position: u64, event_type: &str, payload: &[u8]) -> EventRecord {
     EventRecord {
         position,
         recorded_at: 1000,
         event_type: event_type.to_owned(),
         payload: payload.to_vec(),
     }
+}
+
+/// The context of one item after one read of all records.
+fn fold(records: &[EventRecord], sku: &str) -> Result<ReserveStockContext, ReserveStockError> {
+    let mut kept = KeptContext::default();
+    kept.add(records)?;
+    Ok(kept.context(sku))
 }
 
 #[test]

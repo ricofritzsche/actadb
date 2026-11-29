@@ -1,5 +1,5 @@
-use super::tests_projection::{RECEIPT, record};
-use super::{StockLevel, projection::fold};
+use super::StockLevel;
+use super::tests_projection::{RECEIPT, fold, record};
 
 pub(super) const RESERVATION: &[u8] = &[
     0x85, 0xAE, 0x72, 0x65, 0x73, 0x65, 0x72, 0x76, 0x61, 0x74, 0x69, 0x6F, 0x6E, 0x5F, 0x69, 0x64,
