@@ -34,3 +34,50 @@ fn invalid_messagepack_becomes_lower_case_hex() {
     };
     assert_eq!(record_line(&record), "2\t2000\tX\thex:c1");
 }
+
+#[test]
+fn text_becomes_text() {
+    let record = EventRecord {
+        position: 3,
+        recorded_at: 2000,
+        event_type: "T".into(),
+        payload: b"drill".to_vec(),
+    };
+    assert_eq!(record_line(&record), "3\t2000\tT\ttext:drill");
+}
+
+#[test]
+fn json_written_as_text_becomes_text() {
+    let record = EventRecord {
+        position: 4,
+        recorded_at: 2000,
+        event_type: "J".into(),
+        payload: br#"{"tool":"drill"}"#.to_vec(),
+    };
+    assert_eq!(
+        record_line(&record),
+        "4\t2000\tJ\ttext:{\"tool\":\"drill\"}"
+    );
+}
+
+#[test]
+fn text_with_a_tab_becomes_hex() {
+    let record = EventRecord {
+        position: 5,
+        recorded_at: 2000,
+        event_type: "C".into(),
+        payload: b"a\tb".to_vec(),
+    };
+    assert_eq!(record_line(&record), "5\t2000\tC\thex:610962");
+}
+
+#[test]
+fn empty_payload_becomes_hex() {
+    let record = EventRecord {
+        position: 6,
+        recorded_at: 2000,
+        event_type: "E".into(),
+        payload: Vec::new(),
+    };
+    assert_eq!(record_line(&record), "6\t2000\tE\thex:");
+}

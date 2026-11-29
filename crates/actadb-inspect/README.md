@@ -10,7 +10,7 @@ The command takes one argument, the path of the storage file:
 cargo run -p actadb-inspect -- ./events.redb
 ```
 
-Each line has 4 values separated by tabs: `position`, `recorded_at` as a number, the event type, and the payload as text. A payload that is valid MessagePack is shown as compact JSON, with the fields of a map in their stored order. Any other payload is shown as `hex:` followed by its bytes in lower-case hex. At the end the command prints `records=<number>` to standard error.
+Each line has 4 values separated by tabs: `position`, `recorded_at` as a number, the event type, and the payload as text. A payload that is valid MessagePack is shown as compact JSON, with the fields of a map in their stored order. A payload that is not MessagePack but is text is shown as `text:` followed by the text. Text means valid UTF-8 with at least one character and without a control character. Any other payload is shown as `hex:` followed by its bytes in lower-case hex. A payload of a single ASCII character is valid MessagePack and is shown as its number. At the end the command prints `records=<number>` to standard error.
 
 ## Exit codes
 
