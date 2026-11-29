@@ -59,7 +59,6 @@ Ok(Registration::NotProcessed)</code></pre>
       <h2>Why I Built It</h2>
       <p>In my view Event Sourcing should be the standard way to build business applications. Many teams I talk to avoid it, because they see too many concepts and too much technology. However, storing what happened is the simplest thing an application can do. It needs concepts and an integration that are just as simple.</p>
       <p>For this reason ActaDB knows very little. An event is a position, a type and some bytes. The store never opens a payload, so you do not have to design tags or a payload index before you write the first event.</p>
-      <p>I built the store for a warehouse example and measured it with up to one million events. The results looked quite good, so I moved the store into its own library.</p>
     </section>
 
     <section class="band white split">
