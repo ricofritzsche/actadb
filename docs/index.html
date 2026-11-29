@@ -72,9 +72,10 @@ Ok(Registration::NotProcessed)</code></pre>
     <section class="band lemon split" id="get-started">
       <h2>Get Started</h2>
       <p>ActaDB is young. Its version is 0.1.0, it is not on crates.io yet, and its interface can still change. Until it is published you can use it from the repository.</p>
+      <p>Create a project with <code>cargo new</code> and add ActaDB to its <code>Cargo.toml</code>.</p>
       <pre><code>[dependencies]
 actadb = { git = "https://github.com/ricofritzsche/actadb" }</code></pre>
-      <p>This small program stores one event and reads it back.</p>
+      <p>This small program stores one event and reads it back. It goes into <code>src/main.rs</code>.</p>
       <pre><code>use std::path::Path;
 
 use actadb::{Event, EventStore, Query, StoreError};
@@ -94,6 +95,12 @@ fn main() -&gt; Result&lt;(), StoreError&gt; {
     }
     Ok(())
 }</code></pre>
+      <p>Run it twice with <code>cargo run</code>. The first run prints one record.</p>
+      <pre><code>1 EmailRegistered</code></pre>
+      <p>The second run prints two.</p>
+      <pre><code>1 EmailRegistered
+2 EmailRegistered</code></pre>
+      <p>The second run stored the address again. <code>None</code> means that the append has no condition, so the store takes every event. To keep an address unique, the append needs the token of a read, as shown above.</p>
       <p>The payload is bytes. ActaDB does not look inside, so you can use JSON, MessagePack or plain text.</p>
       <p>Next, read <a href="how-it-works.html">how it works</a> or run the <a href="examples.html">example</a>.</p>
     </section>
