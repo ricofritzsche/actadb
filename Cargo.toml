@@ -1,5 +1,12 @@
 [workspace]
-members = ["crates/actadb", "crates/actadb-inspect", "examples/unique-email"]
+members = [
+    "crates/actadb",
+    "crates/actadb-inspect",
+    "examples/unique-email",
+    "examples/warehouse/crates/providers",
+    "examples/warehouse/crates/warehouse",
+    "examples/warehouse/crates/warehouse-http",
+]
 resolver = "3"
 
 [workspace.package]

@@ -1,0 +1,11 @@
+[package]
+name = "providers"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+uuid = { version = "1", features = ["v4"] }
+
+[lints]
+workspace = true

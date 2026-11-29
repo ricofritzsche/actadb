@@ -32,6 +32,7 @@ ActaDB is an embedded event store, built as a Rust library. It keeps events in o
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 python3 scripts/check-structure.py crates
+python3 scripts/check-structure.py examples/warehouse/crates
 cargo test --workspace --locked
 ```
 
@@ -39,9 +40,13 @@ cargo test --workspace --locked
 
 One sentence per external crate, saying what it does for this repository. A new dependency is added here in the same task.
 
-- `serde` derives serialization and deserialization for stored event records.
+- `serde` derives serialization and deserialization for stored event records, and in the example application for the payloads of its events and of its HTTP delivery.
 - `postcard` encodes and decodes stored event records as bytes.
 - `redb` persists encoded event records and their type index in transactional tables.
-- `tempfile` provides temporary directories for the tests of the store.
-- `rmp-serde` decodes payloads as MessagePack for the inspection of a storage file.
+- `tempfile` provides temporary directories for the tests of the store and of the example application.
+- `rmp-serde` decodes payloads as MessagePack for the inspection of a storage file, and encodes and decodes the event payloads of the example application as MessagePack maps with field names.
 - `serde_json` renders decoded payloads as compact JSON for the inspection of a storage file, with the fields of a map in their stored order.
+- `axum` translates HTTP requests and responses and serves the routes of the example application.
+- `tokio` runs the HTTP server of the example application, its network listener and its asynchronous delivery tests.
+- `tower` sends requests directly to the router in the delivery tests of the example application.
+- `uuid` creates random version 4 identifiers through the identifier source of the example application.

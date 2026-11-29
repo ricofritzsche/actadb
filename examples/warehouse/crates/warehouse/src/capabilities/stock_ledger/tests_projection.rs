@@ -1,0 +1,141 @@
+use actadb::EventRecord;
+
+use super::projection::fold;
+use super::{MovementKind, StockLedgerError, StockMovement, StockMovements};
+
+pub(super) const RECEIPT: &[u8] = &[
+    0x84, 0xA3, 0x73, 0x6B, 0x75, 0xA3, 0x41, 0x2D, 0x31, 0xA8, 0x71, 0x75, 0x61, 0x6E, 0x74, 0x69,
+    0x74, 0x79, 0x05, 0xA9, 0x72, 0x65, 0x66, 0x65, 0x72, 0x65, 0x6E, 0x63, 0x65, 0xA4, 0x50, 0x4F,
+    0x2D, 0x31, 0xAB, 0x6F, 0x63, 0x63, 0x75, 0x72, 0x72, 0x65, 0x64, 0x5F, 0x61, 0x74, 0xCD, 0x03,
+    0xE8,
+];
+pub(super) const RESERVATION: &[u8] = &[
+    0x85, 0xAE, 0x72, 0x65, 0x73, 0x65, 0x72, 0x76, 0x61, 0x74, 0x69, 0x6F, 0x6E, 0x5F, 0x69, 0x64,
+    0xA4, 0x69, 0x64, 0x2D, 0x31, 0xA3, 0x73, 0x6B, 0x75, 0xA3, 0x41, 0x2D, 0x31, 0xA8, 0x71, 0x75,
+    0x61, 0x6E, 0x74, 0x69, 0x74, 0x79, 0x03, 0xA9, 0x6F, 0x72, 0x64, 0x65, 0x72, 0x5F, 0x72, 0x65,
+    0x66, 0xA4, 0x53, 0x4F, 0x2D, 0x31, 0xAB, 0x6F, 0x63, 0x63, 0x75, 0x72, 0x72, 0x65, 0x64, 0x5F,
+    0x61, 0x74, 0xCD, 0x03, 0xE8,
+];
+pub(super) const ISSUE: &[u8] = &[
+    0x84, 0xAE, 0x72, 0x65, 0x73, 0x65, 0x72, 0x76, 0x61, 0x74, 0x69, 0x6F, 0x6E, 0x5F, 0x69, 0x64,
+    0xA4, 0x69, 0x64, 0x2D, 0x31, 0xA3, 0x73, 0x6B, 0x75, 0xA3, 0x41, 0x2D, 0x31, 0xA8, 0x71, 0x75,
+    0x61, 0x6E, 0x74, 0x69, 0x74, 0x79, 0x03, 0xAB, 0x6F, 0x63, 0x63, 0x75, 0x72, 0x72, 0x65, 0x64,
+    0x5F, 0x61, 0x74, 0xCD, 0x03, 0xE8,
+];
+const ADJUSTMENT: &[u8] = &[
+    0x85, 0xA3, 0x73, 0x6B, 0x75, 0xA3, 0x41, 0x2D, 0x31, 0xB0, 0x63, 0x6F, 0x75, 0x6E, 0x74, 0x65,
+    0x64, 0x5F, 0x71, 0x75, 0x61, 0x6E, 0x74, 0x69, 0x74, 0x79, 0x02, 0xAA, 0x64, 0x69, 0x66, 0x66,
+    0x65, 0x72, 0x65, 0x6E, 0x63, 0x65, 0xFD, 0xA6, 0x72, 0x65, 0x61, 0x73, 0x6F, 0x6E, 0xA6, 0x64,
+    0x61, 0x6D, 0x61, 0x67, 0x65, 0xAB, 0x6F, 0x63, 0x63, 0x75, 0x72, 0x72, 0x65, 0x64, 0x5F, 0x61,
+    0x74, 0xCD, 0x03, 0xE8,
+];
+
+fn record(position: u64, event_type: &str, payload: &[u8]) -> EventRecord {
+    EventRecord {
+        position,
+        recorded_at: 1000,
+        event_type: event_type.to_owned(),
+        payload: payload.to_vec(),
+    }
+}
+
+fn movement_records() -> [EventRecord; 4] {
+    [
+        record(1, "GoodsReceived", RECEIPT),
+        record(2, "StockAdjusted", ADJUSTMENT),
+        record(3, "GoodsReceived", RECEIPT),
+        record(4, "GoodsIssued", ISSUE),
+    ]
+}
+
+#[test]
+fn no_records_give_requested_sku_and_no_movements() {
+    assert_eq!(
+        fold(&[], "A-1").unwrap(),
+        StockMovements {
+            sku: "A-1".to_owned(),
+            movements: vec![],
+        }
+    );
+}
+
+#[test]
+fn receipt_gives_one_movement_with_change_and_balance_five() {
+    let records = [record(1, "GoodsReceived", RECEIPT)];
+    assert_eq!(
+        fold(&records, "A-1").unwrap(),
+        StockMovements {
+            sku: "A-1".to_owned(),
+            movements: vec![StockMovement {
+                occurred_at: 1000,
+                kind: MovementKind::Receipt,
+                change: 5,
+                balance: 5,
+            }],
+        }
+    );
+}
+
+#[test]
+fn mixed_movements_keep_record_order_and_running_balances() {
+    assert_eq!(
+        fold(&movement_records(), "A-1").unwrap(),
+        StockMovements {
+            sku: "A-1".to_owned(),
+            movements: vec![
+                StockMovement {
+                    occurred_at: 1000,
+                    kind: MovementKind::Receipt,
+                    change: 5,
+                    balance: 5
+                },
+                StockMovement {
+                    occurred_at: 1000,
+                    kind: MovementKind::Adjustment,
+                    change: -3,
+                    balance: 2
+                },
+                StockMovement {
+                    occurred_at: 1000,
+                    kind: MovementKind::Receipt,
+                    change: 5,
+                    balance: 7
+                },
+                StockMovement {
+                    occurred_at: 1000,
+                    kind: MovementKind::Issue,
+                    change: -3,
+                    balance: 4
+                },
+            ],
+        }
+    );
+}
+
+#[test]
+fn movements_of_a1_give_no_movements_for_b2() {
+    assert_eq!(
+        fold(&movement_records(), "B-2").unwrap(),
+        StockMovements {
+            sku: "B-2".to_owned(),
+            movements: vec![],
+        }
+    );
+}
+
+#[test]
+fn nil_receipt_reports_payload_position() {
+    assert!(matches!(
+        fold(&[record(7, "GoodsReceived", &[0xC0])], "A-1"),
+        Err(StockLedgerError::Payload { position: 7, .. })
+    ));
+}
+
+#[test]
+fn reservation_reports_unexpected_type_and_position() {
+    assert!(matches!(
+        fold(&[record(9, "StockReserved", RESERVATION)], "A-1"),
+        Err(StockLedgerError::UnexpectedEventType { position: 9, event_type })
+            if event_type == "StockReserved"
+    ));
+}
