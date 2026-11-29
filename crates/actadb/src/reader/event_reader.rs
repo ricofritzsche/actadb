@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use redb::{ReadOnlyDatabase, ReadableDatabase};
+use redb::{ConcurrencyMode, Database, ReadOnlyDatabase, ReadableDatabase};
 
 use crate::store::{RECORDS, read_records_after};
 use crate::{EventRecord, StoreError};
@@ -11,9 +11,13 @@ pub struct EventReader {
 }
 
 impl EventReader {
-    /// Opens an existing storage file read-only without creating or changing it.
+    /// Opens an existing storage file read-only without creating or changing it, also while a
+    /// process has it open as a store.
     pub fn open(path: &Path) -> Result<EventReader, StoreError> {
-        let database = ReadOnlyDatabase::open(path).map_err(StoreError::storage)?;
+        let database = Database::builder()
+            .set_concurrency_mode(ConcurrencyMode::SingleWriter)
+            .open_read_only(path)
+            .map_err(StoreError::storage)?;
         Ok(Self { database })
     }
 

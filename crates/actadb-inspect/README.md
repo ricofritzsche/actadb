@@ -1,6 +1,6 @@
 # actadb-inspect
 
-`actadb-inspect` lists the records of an ActaDB storage file, one line per record. It opens the file with the read-only reader of `actadb` and does not change it. It knows no event type.
+`actadb-inspect` lists the records of an ActaDB storage file, one line per record. It opens the file with the read-only reader of `actadb` and does not change it. It also reads a file that an application has open. It knows no event type.
 
 ## Use
 
@@ -25,7 +25,7 @@ Each line has 4 values separated by tabs: `position`, `recorded_at` as a number,
 | Situation | Result |
 |---|---|
 | The file was closed cleanly | The records are listed |
-| A process has the file open with `EventStore` | Exit code 1: the file is locked |
+| A process has the file open with `EventStore` | The records are listed, up to the last append of that process |
 | The process that wrote the file was killed without a clean stop | Exit code 1: the file needs a repair, which a read-only open cannot do |
 
 After such a kill, opening the file once with `EventStore::open` and closing it cleanly makes the records readable again.

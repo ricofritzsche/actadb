@@ -19,6 +19,8 @@ pub(crate) use records_table::RECORDS;
 #[cfg(test)]
 mod tests_append;
 #[cfg(test)]
+mod tests_open;
+#[cfg(test)]
 mod tests_query;
 #[cfg(test)]
 mod tests_query_after;
