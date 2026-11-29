@@ -51,11 +51,13 @@ fn claim_name(store: &EventStore, name: &str) -> Result<Claim, StoreError> {
 
 fn main() -> Result<(), StoreError> {
     let store = EventStore::open(Path::new("events.redb"))?;
-    assert_eq!(claim_name(&store, "ada")?, Claim::Claimed);
-    assert_eq!(claim_name(&store, "ada")?, Claim::Taken);
+    println!("first call: {:?}", claim_name(&store, "ada")?);
+    println!("second call: {:?}", claim_name(&store, "ada")?);
     Ok(())
 }
 ```
+
+The first run prints `Claimed` and `Taken`. Every later run prints `Taken` twice, because `events.redb` still holds the name.
 
 The query returns all `NameClaimed` records and a context token. The append with this token stores the event only if no `NameClaimed` record was stored after the query. Every `NameClaimed` record that another caller stores in between causes `Commit::Conflict`, also one for another name. After a conflict the function queries again, because its check must run on the new records. After 3 attempts it returns `NotProcessed`, and the caller can send the request again.
 
@@ -116,8 +118,8 @@ fn main() -> Result<(), StoreError> {
         names: BTreeSet::new(),
         checkpoint: None,
     };
-    assert_eq!(claim_name(&store, &mut claimed, "ada")?, Claim::Claimed);
-    assert_eq!(claim_name(&store, &mut claimed, "ada")?, Claim::Taken);
+    println!("first call: {:?}", claim_name(&store, &mut claimed, "ada")?);
+    println!("second call: {:?}", claim_name(&store, &mut claimed, "ada")?);
     Ok(())
 }
 ```
