@@ -127,6 +127,12 @@ The condition: an append is refused when an address was registered after the rea
       <p>The last part shows the condition. A request reads, then <code>eve@example.com</code> is registered by another request, and then the first request appends with the token of its read. The store answers with a conflict and stores nothing.</p>
       <p>The page <a href="insights.html">Insights</a> puts both ways side by side.</p>
     </section>
+
+    <section class="band lemon split">
+      <h2>A Whole Application</h2>
+      <p>The email example shows how you use the store. It does not show how several commands work on the same events. For this I added a second example to the repository, a warehouse app with five commands, two queries and an HTTP API. You receive goods, reserve them for an order, issue them and count stock.</p>
+      <p>Its <a href="https://github.com/ricofritzsche/actadb/tree/main/examples/warehouse">README</a> takes you through a first round and shows how the app is built.</p>
+    </section>
   </main>
 
   <footer class="foot">

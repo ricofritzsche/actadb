@@ -36,7 +36,7 @@ actadb/
     style.css            the one stylesheet
     index.html           home: what ActaDB is, why it exists, how to start
     how-it-works.html    the parts of the store in the order in which a request uses them
-    examples.html        the example unique-email
+    examples.html        the example unique-email and the way to the warehouse app
     insights.html        what was measured and where the limits are
 ```
 
