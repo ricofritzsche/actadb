@@ -107,6 +107,7 @@ The folder `docs/` is the public website of ActaDB. GitHub Pages serves it from 
 - The texts of the website are written in the first person, in the voice of the author. A task copies the text it is given and does not correct, shorten or reword it. A text changes only when a task gives the new text.
 - Code that a page shows from this repository is the same as in the repository. A task that changes this code changes the page in the same step.
 - A number on the website was measured. A task does not add or change a number unless the task gives it.
+- The footer of every page carries the date of the last change of the website, as `Last update:` followed by day, month and year. A task that changes a file under `docs/` sets this date in the footer of all 4 pages. The prompt gives the date.
 - The file rules above do not apply to `docs/`.
 
 ## Tests
