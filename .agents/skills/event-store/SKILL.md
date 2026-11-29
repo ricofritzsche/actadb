@@ -52,14 +52,13 @@ A read after a checkpoint returns the records that match the query of the checkp
 | `Commit` | The result of an append |
 | `StoreError` | A technical failure or an invalid request |
 
-A conflict is a normal result, not an error. `Err` is for technical failure. `StoreError` is `#[non_exhaustive]`: a later version can add a variant, and a `match` on it outside the crate needs a `_` arm. A change to one of these items follows `$crate-rules`.
+A conflict is a normal result, not an error. `Err` is for technical failure. A change to one of these items follows `$crate-rules`.
 
 ## Tests
 
 - Every guarantee of the store has a test, in the folder of the code it tests.
 - The store has tests for both cases of an append with a token: no matching record after the position, and a matching record after the position.
 - `query_after` has tests for: only the later records of its types, no records when only another type followed, reads in a row, a checkpoint of an empty store, the order with 2 types, and both cases of an append with its token.
-- `StoreError` has 2 doc tests in `crates/actadb/src/store_error.rs`: a `match` with a `_` arm compiles outside the crate, and the same `match` without the `_` arm does not.
 - A test that needs a storage file creates it in a temporary directory.
 
 ## Review checklist

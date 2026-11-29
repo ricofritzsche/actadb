@@ -115,7 +115,6 @@ The folder `docs/` is the public website of ActaDB. GitHub Pages serves it from 
 - If a test disagrees with a hand-written expectation, the task ends with a report. The expectation changes only after a human confirms it.
 - Every case of a result type has a test. Every guarantee of the store has a test (see `$event-store`).
 - A test names what it checks in its function name. It uses the smallest input that shows the behaviour.
-- What a test file inside the crate cannot show, that code outside the crate does or does not compile against the public interface, is a doc test in the doc comment of the item it is about.
 
 ## Progress output
 
