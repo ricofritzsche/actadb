@@ -40,12 +40,18 @@
     <section class="band night split">
       <h2>Two Functions</h2>
       <p>The store has two functions, query and append. A query returns the events of the event types you ask for. An append stores new events, and it can carry one condition: store them only if no event of these types was stored since my read.</p>
-      <pre><code>let selection = <b>store.query</b>(&amp;Query::event_types(["EmailRegistered"]))?;
+      <pre><code>for _attempt in 1..=3 {
+    let selection = <b>store.query</b>(&amp;Query::event_types(["EmailRegistered"]))?;
 
-<i>// compute your result from selection.records</i>
+    <i>// compute your result and your event from selection.records</i>
 
-<b>store.append</b>(vec![event], Some(selection.token))?;</code></pre>
-      <p>The token comes from the read and goes into the append. If another event of these types arrived in between, the store answers with a conflict and stores nothing. The application then reads again.</p>
+    match <b>store.append</b>(vec![event], Some(selection.token))? {
+        Commit::Appended { .. } =&gt; return Ok(Registration::Registered),
+        Commit::Conflict =&gt; continue,
+    }
+}
+Ok(Registration::NotProcessed)</code></pre>
+      <p>The token comes from the read and goes into the append. If another event of these types arrived in between, the store answers with a conflict and stores nothing. The application then reads again and tries once more. Here it gives up after three attempts and reports that the request was not processed.</p>
       <p>This condition is all an application needs to keep a rule. An email address is registered only once, and stock is reserved only while it is available.</p>
     </section>
 
