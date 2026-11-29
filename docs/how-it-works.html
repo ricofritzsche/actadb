@@ -59,6 +59,7 @@
         <li><span class="who">Request A</span><span>appends with the token of its read. The store answers <strong>conflict</strong> and stores nothing.</span></li>
         <li><span class="who">Request A</span><span>reads again, sees the event of request B and computes its result once more.</span></li>
       </ol>
+      <p>The condition looks at the event types and not at the address. If request B registers <code>bob@example.com</code>, request A gets a conflict as well, although it wants <code>ada@example.com</code>. Request A reads again, sees that its address is still free, and its second append is stored.</p>
       <p>A conflict is a normal answer and not an error. The application reads again and tries once more. In my examples a request gives up after three attempts and reports that it was not processed.</p>
     </section>
 
