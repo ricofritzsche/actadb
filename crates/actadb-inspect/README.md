@@ -4,13 +4,21 @@
 
 ## Use
 
-The command takes one argument, the path of the storage file:
+The command takes the path of the storage file:
 
 ```sh
 cargo run -p actadb-inspect -- ./events.redb
 ```
 
-Each line has 4 values separated by tabs: `position`, `recorded_at` as a number, the event type, and the payload as text. A payload that is valid MessagePack is shown as compact JSON, with the fields of a map in their stored order. A payload that is not MessagePack but is text is shown as `text:` followed by the text. Text means valid UTF-8 with at least one character and without a control character. Any other payload is shown as `hex:` followed by its bytes in lower-case hex. A payload of a single ASCII character is valid MessagePack and is shown as its number. At the end the command prints `records=<number>` to standard error.
+With `--follow` it stays open after the last record and prints every new record that an application stores, until you stop it:
+
+```sh
+cargo run -p actadb-inspect -- ./events.redb --follow
+```
+
+When it has printed the records that were there, it writes `phase=follow records=<count> elapsed=<seconds>s` to standard error and waits.
+
+Each line has 4 values separated by tabs: `position`, `recorded_at` as a number, the event type, and the payload as text. A payload that is valid MessagePack is shown as compact JSON, with the fields of a map in their stored order. A payload that is not MessagePack but is text is shown as `text:` followed by the text. Text means valid UTF-8 with at least one character and without a control character. Any other payload is shown as `hex:` followed by its bytes in lower-case hex. A payload of a single ASCII character is valid MessagePack and is shown as its number. Without `--follow` the command prints `records=<number>` to standard error at the end.
 
 ## Exit codes
 
@@ -18,7 +26,7 @@ Each line has 4 values separated by tabs: `position`, `recorded_at` as a number,
 |---|---|
 | 0 | The records are listed. |
 | 1 | The file cannot be read. The reason is printed to standard error as `inspect_failed error=<error>`. |
-| 2 | The command was called without an argument or with more than one. |
+| 2 | The command was called without a path, with more than one path, or with another option than `--follow`. |
 
 ## State of the storage file
 
