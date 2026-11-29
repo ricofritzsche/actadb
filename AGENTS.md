@@ -3,7 +3,7 @@
 ActaDB is an embedded event store, built as a Rust library. It keeps events in one sequence in one storage file and never changes or removes a stored event. It has 2 functions: query and append. A query can continue after the checkpoint of an earlier read. An append can carry the condition that what was read still holds.
 
 - `crates/` holds the Cargo workspace: the component crate `actadb`, which is the library, and the tool crate `actadb-inspect`. A crate is added when its part starts, not before.
-- `examples/` holds the example crates of the workspace: small programs that show how the library is used. They are not published.
+- `examples/` holds the examples of the workspace. They are not published. `unique-email` is an example crate: one small program that shows how the library is used. `warehouse` is the example application: commands and queries on the stock of a warehouse with an HTTP API, in 3 crates under `examples/warehouse/crates/`.
 - `docs/` holds the public website of ActaDB, served by GitHub Pages: static HTML pages with one stylesheet. It is not a place for design documents.
 - The library is built to be published on crates.io under the name `actadb`. `$crate-rules` holds the rules for that.
 - The design documents are kept outside this repository for now. A task prompt carries what the task needs.
@@ -12,7 +12,7 @@ ActaDB is an embedded event store, built as a Rust library. It keeps events in o
 
 - `$event-store`: how the store is built. Record, query, context token, checkpoint, conditional append, storage, and the tests of its guarantees.
 - `$crate-rules`: the rules for a crate that is published on crates.io. Manifest, dependencies, content of the package, public interface and versions, publishing, releases.
-- `$code-conventions`: repository layout, Rust rules, file rules, example crates, the website, tests, progress output, commits, and how to end a task.
+- `$code-conventions`: repository layout, Rust rules, file rules, example crates, the example application, the website, tests, progress output, commits, and how to end a task.
 
 ## Rules that apply everywhere
 

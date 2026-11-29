@@ -1,6 +1,6 @@
 ---
 name: code-conventions
-description: Use for any task that creates or changes files in this repository. Covers the repository layout, the kinds of crates, Rust rules, file rules, example crates, the website, tests, progress output, removing what is no longer needed, commits, and how to end a task. Do not use for how the store works (see $event-store) or for manifests, the public interface and publishing (see $crate-rules).
+description: Use for any task that creates or changes files in this repository. Covers the repository layout, the kinds of crates, Rust rules, file rules, example crates, the example application, the website, tests, progress output, removing what is no longer needed, commits, and how to end a task. Do not use for how the store works (see $event-store) or for manifests, the public interface and publishing (see $crate-rules).
 ---
 
 # Code conventions
@@ -26,6 +26,12 @@ actadb/
     actadb-inspect/      tool crate: lists the records of a storage file
   examples/
     unique-email/        example crate: registers every email address only once, in 2 ways
+    warehouse/           example application: the stock of a warehouse with an HTTP API
+      README.md          what the example shows, how to run it, how it is built
+      crates/
+        providers/       the clock and the identifier source
+        warehouse/       the capabilities
+        warehouse-http/  the HTTP delivery
   docs/                  the public website of ActaDB, served by GitHub Pages
     style.css            the one stylesheet
     index.html           home: what ActaDB is, why it exists, how to start
@@ -34,18 +40,19 @@ actadb/
     insights.html        what was measured and where the limits are
 ```
 
-There are 3 kinds of crates.
+There are 4 kinds of crates.
 
 - **Component crates** are libraries without capabilities and without delivery. `actadb` is the only one. A component crate has no knowledge of the domain of an application.
 - **Tool crates** are executables that read stored data for a person. `actadb-inspect` is the only one. A tool crate uses the component crate only through its public interface.
 - **Example crates** are small programs under `examples/` that show how the library is used and what a way of using it costs. `unique-email` is the only one. An example crate is not built like an application and is not published. Its rules are in the section "Example crates".
+- **The crates of the example application** `warehouse` are under `examples/warehouse/crates/`: `providers`, `warehouse` and `warehouse-http`. Together they show the library in an application with capabilities and an HTTP API. They are not published. Their rules are in the section "Example application".
 
 A further crate is added only when a task names it. A folder or a crate exists only when it holds code. Do not create empty modules or placeholders.
 
 ## Rust rules
 
 - Stable toolchain pinned in `rust-toolchain.toml`. Edition 2024.
-- `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `python3 scripts/check-structure.py crates` and `cargo test --workspace --locked` pass before a commit.
+- `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `python3 scripts/check-structure.py crates`, `python3 scripts/check-structure.py examples/warehouse/crates` and `cargo test --workspace --locked` pass before a commit.
 - No `unwrap` or `expect` outside tests. A technical failure is an `Err` with a typed error. A conflict of an append is a value of the result type, not an error (see `$event-store`).
 - `#![forbid(unsafe_code)]` in every crate.
 - Anything that reaches stored data or a caller is produced in a deterministic order. No iteration over `HashMap` or `HashSet` when the order reaches output.
@@ -55,7 +62,7 @@ A further crate is added only when a task names it. A folder or a crate exists o
 
 ## File rules
 
-These rules are hard. A task that leaves a file over the limit or logic in a declaration file is not done. They apply to the crates under `crates/`. The source file of an example crate has its own rules in the section "Example crates".
+These rules are hard. A task that leaves a file over the limit or logic in a declaration file is not done. They apply to the crates under `crates/` and to the crates of the example application under `examples/warehouse/crates/`. The source file of an example crate has its own rules in the section "Example crates".
 
 - Every `.rs` file has at most 200 lines, tests included. Split by concept, never by line count.
 - A file holds one type with its implementation, one operation, or one group of tests about one thing. Its name says what is in it.
@@ -75,6 +82,19 @@ An example crate shows one thing that a reader can run and read in a few minutes
 - It creates its storage file in the temporary folder of the system and removes it at the end. If the file cannot be removed, the program says so in one line and still ends without an error.
 - It has no tests. Its check is its output: the task that adds or changes an example gives the expected output, and the output of the program is compared with it.
 - Its folder has a `README.md` that says what the example shows, how to run it and how to read its output.
+
+## Example application
+
+The example application `warehouse` shows ActaDB in an application: commands and queries as capabilities, and HTTP as the delivery.
+
+- It lives in `examples/warehouse/`. Its 3 crates are under `examples/warehouse/crates/`: `providers` holds the clock and the identifier source, `warehouse` holds the capabilities, and `warehouse-http` holds the HTTP delivery.
+- `warehouse` uses `actadb` only through its public interface. `warehouse-http` uses `warehouse` and `providers`, and never `actadb`.
+- One capability is one folder under `crates/warehouse/src/capabilities/`. A capability imports no other capability, and it declares the events it reads and writes in its own folder.
+- A capability that reads keeps what it built from the events between requests: a kept context in `kept_context.rs`, or a kept projection in `kept_projection.rs`, with the checkpoint of its last read. It has its own lock in the type `Warehouse`. A request reads only the events after the checkpoint, and a command holds the lock from the read to the append. Stock Ledger keeps nothing and reads all its events for every request.
+- The file rules and the rules for tests of this skill apply to its crates. `python3 scripts/check-structure.py examples/warehouse/crates` checks the file rules.
+- Its manifests set `publish = false` and no `version` (see `$crate-rules`).
+- It is run from the root with `PORT` and `EVENT_STORE_PATH` set: `cargo run --release -p warehouse-http`. It is a server and runs until it is stopped. It prints one line when it listens and one line when it stops, and no progress in between.
+- `examples/warehouse/README.md` says what the example shows, how to run it and how it is built. A task that changes a route, an event, the structure or what a capability keeps changes this README in the same step.
 
 ## Website
 

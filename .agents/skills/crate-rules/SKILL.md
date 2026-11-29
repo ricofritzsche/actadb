@@ -20,11 +20,13 @@ The crate `actadb` is built to be published on crates.io. These rules come from 
 | `readme` | When the field is not set, Cargo uses `README.md` in the folder of the package. crates.io shows this file as the page of the crate. |
 | `keywords` | At most 5. Each one is ASCII, has at most 20 characters, starts with a letter or a number, and contains only letters, numbers, `_`, `-` and `+`. |
 | `categories` | At most 5. Each one matches a slug from `https://crates.io/category_slugs` exactly. |
-| `publish` | Not set for the crates under `crates/`. `publish = false` blocks publishing, and every example crate under `examples/` sets it. |
+| `publish` | Not set for the crates under `crates/`. `publish = false` blocks publishing, and every crate under `examples/` sets it. |
 
 Keys that every crate of the workspace shares are set in `[workspace.package]` of the root manifest and inherited with `<key>.workspace = true`.
 
 An example crate is not published. Its manifest holds `name`, the inherited `edition` and `license`, `publish = false`, the dependency on `actadb` and the lints of the workspace. It holds no `version`, no `description` and no `repository`.
+
+The manifests of the example application follow the same rule and add the dependencies they need: a crate of the same application with `path`, an external crate with its version.
 
 ## Dependencies
 
