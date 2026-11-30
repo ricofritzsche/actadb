@@ -38,6 +38,10 @@ actadb/
     how-it-works.html    the parts of the store in the order in which a request uses them
     examples.html        the example unique-email and the way to the warehouse app
     insights.html        what was measured and where the limits are
+    license.html         the 2 licenses and the terms of a contribution
+    llms.txt             what ActaDB is and where its pages are, for LLM agents
+    sitemap.xml          the addresses of the pages, for search engines
+    robots.txt           allows every crawler and names the sitemap
 ```
 
 There are 4 kinds of crates.
@@ -101,14 +105,17 @@ The example application `warehouse` shows ActaDB in an application: commands and
 The folder `docs/` is the public website of ActaDB. GitHub Pages serves it from the branch `main`. It is not a place for design documents.
 
 - The website is static: HTML pages and one stylesheet, `docs/style.css`. It has no build step, no script and no framework.
+- Beside the pages, `docs/` holds 3 files for search engines and LLM agents: `llms.txt`, `sitemap.xml` and `robots.txt`. They carry the full address of the website. A task that adds, removes or renames a page changes `llms.txt` and `sitemap.xml` in the same step.
 - A page loads nothing from another host: no font, no stylesheet, no script and no image. A link to another site is an `<a>` element.
 - Links between the pages are relative, so the website works under any address.
 - The address of the website is `actadb.dev`. The file `docs/CNAME` holds this address for GitHub Pages and contains nothing else.
+- The head of every page carries a canonical link with the full address of the page, and a link with `rel="describedby"` to `llms.txt`.
 - The website uses 3 colors, defined once at the top of `docs/style.css`: lemon `#F6D906`, night `#121212` and lavender `#8B3DFF`. White is used for text on dark surfaces and as the background of the text.
 - The texts of the website are written in the first person, in the voice of the author. A task copies the text it is given and does not correct, shorten or reword it. A text changes only when a task gives the new text.
 - Code that a page shows from this repository is the same as in the repository. A task that changes this code changes the page in the same step.
 - A number on the website was measured. A task does not add or change a number unless the task gives it.
-- The footer of every page carries the date of the last change of the website, as `Last update:` followed by day, month and year. A task that changes a file under `docs/` sets this date in the footer of all 4 pages. The prompt gives the date.
+- The footer of every page starts with the same 2 sentences that say what ActaDB is. They name Event Sourcing, the Dynamic Consistency Boundary (DCB) and Command Context Consistency (CCC), so that a search for these terms finds the website.
+- The footer of every page carries the date of the last change of the website, as `Last update:` followed by day, month and year. A task that changes a file under `docs/` sets this date in the footer of all 5 pages. The prompt gives the date.
 - The file rules above do not apply to `docs/`.
 
 ## Tests

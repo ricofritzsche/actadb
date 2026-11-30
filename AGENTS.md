@@ -4,7 +4,7 @@ ActaDB is an embedded event store, built as a Rust library. It keeps events in o
 
 - `crates/` holds the Cargo workspace: the component crate `actadb`, which is the library, and the tool crate `actadb-inspect`. A crate is added when its part starts, not before.
 - `examples/` holds the examples of the workspace. They are not published. `unique-email` is an example crate: one small program that shows how the library is used. `warehouse` is the example application: a warehouse app with 5 commands, 2 queries and an HTTP API, in 3 crates under `examples/warehouse/crates/`.
-- `docs/` holds the public website of ActaDB, served by GitHub Pages: static HTML pages with one stylesheet. It is not a place for design documents.
+- `docs/` holds the public website of ActaDB, served by GitHub Pages: static HTML pages with one stylesheet, and 3 files for search engines and LLM agents. It is not a place for design documents.
 - The library is built to be published on crates.io under the name `actadb`. `$crate-rules` holds the rules for that.
 - The design documents are kept outside this repository for now. A task prompt carries what the task needs.
 
