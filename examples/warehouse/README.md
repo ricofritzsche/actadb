@@ -216,4 +216,4 @@ The conflict tests use the clock to stop a command between its read and its appe
 ## Limits
 
 - Several instances of the application can work on the same storage file. This is tested on one machine, not with a file on shared storage. Every instance keeps its own context, so commands of 2 instances can conflict and are then computed again.
-- A query names event types, so the condition of an append is wide: every new event of one of these types counts, also when it belongs to another item. The page [Insights](https://ricofritzsche.github.io/actadb/insights.html) of the website shows what this means under load.
+- A query names event types, so the condition of an append is wide: every new event of one of these types counts, also when it belongs to another item. The page [Insights](https://actadb.dev/insights.html) of the website shows what this means under load.
