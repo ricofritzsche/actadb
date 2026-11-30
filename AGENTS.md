@@ -11,7 +11,7 @@ ActaDB is an embedded event store, built as a Rust library. It keeps events in o
 ## Skills in this repository
 
 - `$event-store`: how the store is built. Record, query, context token, checkpoint, conditional append, storage, and the tests of its guarantees.
-- `$crate-rules`: the rules for a crate that is published on crates.io. Manifest, dependencies, content of the package, public interface and versions, publishing, releases.
+- `$crate-rules`: the rules for a crate that is published on crates.io. Manifest, dependencies, content of the package, public interface and versions, the README of a published crate, publishing, releases.
 - `$code-conventions`: repository layout, Rust rules, file rules, example crates, the example application, the website, tests, progress output, commits, and how to end a task.
 
 ## Rules that apply everywhere

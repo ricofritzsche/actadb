@@ -62,6 +62,14 @@ The public interface is what `crates/actadb/src/lib.rs` re-exports. A user of th
 - A task changes a public item only when the prompt names the change. The task report names every changed public item and its kind from the table.
 - A task changes the `version` only when the prompt gives the new version.
 
+## README of a published crate
+
+crates.io shows the `README.md` of a crate as its page. Its reader may have only the crate and not the repository.
+
+- The README gives the command that gets the crate from crates.io: `cargo add actadb` for the library, `cargo install actadb-inspect` for the tool.
+- A file of the crate is named by its path inside the folder of the crate, such as `src/lib.rs`, and not by its path from the root of the repository.
+- A command that works only inside the repository is named as such.
+
 ## Publishing
 
 - A published version is permanent. It cannot be overwritten, and its code cannot be removed.
