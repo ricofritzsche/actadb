@@ -38,7 +38,10 @@ actadb/
     style.css            the one stylesheet
     index.html           home: what ActaDB is, why it exists, how to start
     how-it-works.html    the parts of the store in the order in which a request uses them
-    examples.html        the example unique-email and the way to the warehouse app
+    examples.html        the example unique-email and the way to the other examples
+    seat-booking.html    the example seat-booking with a video of one run
+    seat-booking.mp4     the video of the page seat-booking.html
+    seat-booking.jpg     the picture that the video shows before it plays
     insights.html        what was measured and where the limits are
     license.html         the 2 licenses and the terms of a contribution
     llms.txt             what ActaDB is and where its pages are, for LLM agents
@@ -110,6 +113,7 @@ The folder `docs/` is the public website of ActaDB. GitHub Pages serves it from 
 - The website is static: HTML pages and one stylesheet, `docs/style.css`. It has no build step, no script and no framework.
 - Beside the pages, `docs/` holds 3 files for search engines and LLM agents: `llms.txt`, `sitemap.xml` and `robots.txt`. They carry the full address of the website. A task that adds, removes or renames a page changes `llms.txt` and `sitemap.xml` in the same step.
 - A page loads nothing from another host: no font, no stylesheet, no script and no image. A link to another site is an `<a>` element.
+- A page can show a video. The video is an MP4 file under `docs/`, with a picture of the same name that is shown before it plays. The page shows it with a `<video>` element with controls, and the video does not load or play before the reader starts it. A task does not create or change a video. It copies the files that the prompt gives.
 - Links between the pages are relative, so the website works under any address.
 - The address of the website is `actadb.dev`. The file `docs/CNAME` holds this address for GitHub Pages and contains nothing else.
 - The head of every page carries a canonical link with the full address of the page, and a link with `rel="describedby"` to `llms.txt`.
@@ -118,7 +122,7 @@ The folder `docs/` is the public website of ActaDB. GitHub Pages serves it from 
 - Code that a page shows from this repository is the same as in the repository. A task that changes this code changes the page in the same step.
 - A number on the website was measured. A task does not add or change a number unless the task gives it.
 - The footer of every page starts with the same 2 sentences that say what ActaDB is. They name Event Sourcing, the Dynamic Consistency Boundary (DCB) and Command Context Consistency (CCC), so that a search for these terms finds the website.
-- The footer of every page carries the date of the last change of the website, as `Last update:` followed by day, month and year. A task that changes a file under `docs/` sets this date in the footer of all 5 pages. The prompt gives the date.
+- The footer of every page carries the date of the last change of the website, as `Last update:` followed by day, month and year. A task that changes a file under `docs/` sets this date in the footer of all 6 pages. The prompt gives the date.
 - The file rules above do not apply to `docs/`.
 
 ## Tests
