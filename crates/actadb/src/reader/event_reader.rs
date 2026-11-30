@@ -15,7 +15,7 @@ impl EventReader {
     /// process has it open as a store.
     pub fn open(path: &Path) -> Result<EventReader, StoreError> {
         let database = Database::builder()
-            .set_concurrency_mode(ConcurrencyMode::SingleWriter)
+            .set_concurrency_mode(ConcurrencyMode::MultiWriter)
             .open_read_only(path)
             .map_err(StoreError::storage)?;
         Ok(Self { database })

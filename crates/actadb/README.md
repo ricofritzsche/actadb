@@ -158,7 +158,7 @@ pub fn append(
 ) -> Result<Commit, StoreError>
 ```
 
-`open` opens or creates the file and both tables. Other processes can read the file at the same time with `EventReader`, and a second `EventStore` on the same file gets a storage error (`crates/actadb/src/store/event_store.rs`).
+`open` opens or creates the file and both tables. Other processes can open the same file at the same time, with `EventStore` or with `EventReader` (`crates/actadb/src/store/event_store.rs`).
 `query` reads all matching records with their token and their checkpoint in one read transaction (`crates/actadb/src/store/query_events.rs`, `crates/actadb/src/store/read_selection.rs`).
 `query_after` reads in the same way the records of the checkpoint's query after the position of the checkpoint, and returns a new token and a new checkpoint (`crates/actadb/src/store/query_after.rs`, `crates/actadb/src/store/read_selection.rs`).
 `append` checks an optional token and commits the batch, or returns a conflict without writing (`crates/actadb/src/store/append_events.rs`).
@@ -175,7 +175,7 @@ pub fn records_after(
 ```
 
 `open` opens an existing file with redb's read-only open, also while a process has it open with `EventStore`; a missing file is a storage error (`crates/actadb/src/reader/event_reader.rs`).
-Both use the redb concurrency mode `SingleWriter`, which redb supports on Linux, the Apple platforms and Windows.
+Both use the redb concurrency mode `MultiWriter`, which redb supports on Linux, the Apple platforms and Windows. redb runs one write transaction at a time across all processes that have the file open.
 `records_after` reads at most `limit` records strictly after `position`, ordered by position, without an event-type filter (`crates/actadb/src/store/read_records.rs`).
 Outside the crate a token cannot be constructed, its fields cannot be read, and it cannot be copied: its fields and constructor are restricted, it implements neither `Clone` nor `Copy`, and its `Debug` output hides its values (`crates/actadb/src/query/context_token.rs`).
 The same holds for a checkpoint. `query_after` takes it by reference, so one checkpoint can be used for more than one read (`crates/actadb/src/query/checkpoint.rs`, `crates/actadb/src/store/query_after.rs`).
@@ -272,7 +272,8 @@ The store passes payload bytes through without interpreting them (`crates/actadb
 | Reader records are position-ordered, and reading leaves file bytes unchanged. | `crates/actadb/src/reader/tests_event_reader.rs::reads_all_types_in_position_order`; `crates/actadb/src/reader/tests_event_reader.rs::reading_leaves_the_storage_bytes_unchanged`. |
 | The reader does not create a file. | `crates/actadb/src/reader/tests_event_reader.rs::opening_a_missing_file_fails_without_creating_it`. |
 | A reader opens a file beside an open store and returns what the store appends afterwards. | `crates/actadb/src/reader/tests_beside_store.rs::reads_beside_an_open_store`; `crates/actadb/src/reader/tests_beside_store.rs::returns_what_the_store_appends_after_the_reader_was_opened`. |
-| A second store on the same file is refused. | `crates/actadb/src/store/tests_open.rs::a_second_store_on_the_same_file_is_refused`. |
+| Two stores on the same file continue each other's positions. | `crates/actadb/src/store/tests_open.rs::two_stores_on_the_same_file_continue_each_others_positions`. |
+| An append of a second process makes the token of an earlier read conflict. | `crates/actadb/src/store/tests_open.rs::an_append_of_a_second_process_makes_the_token_conflict`. |
 
 Run these tests from the workspace root:
 

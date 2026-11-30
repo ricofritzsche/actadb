@@ -13,10 +13,10 @@ pub struct EventStore {
 
 impl EventStore {
     /// Opens or creates both tables, preserving data without migrating old stores. Other
-    /// processes can read the file at the same time; a second store on it is refused.
+    /// processes can open the same file at the same time, as a store or as a reader.
     pub fn open(path: &Path) -> Result<EventStore, StoreError> {
         let database = Database::builder()
-            .set_concurrency_mode(ConcurrencyMode::SingleWriter)
+            .set_concurrency_mode(ConcurrencyMode::MultiWriter)
             .create(path)
             .map_err(StoreError::storage)?;
         let transaction = database.begin_write().map_err(StoreError::storage)?;
