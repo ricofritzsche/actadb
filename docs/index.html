@@ -63,7 +63,7 @@ Ok(Registration::NotProcessed)</code></pre>
 
     <section class="band white split">
       <h2>What It Is Made For</h2>
-      <p>ActaDB is made for applications that store a modest number of events, such as in-house tools, back offices and small products. I think this describes most business applications.</p>
+      <p>ActaDB is made for business applications that are built from events. You store what happened and write one feature slice, then the next one. Nothing has to be designed up front. An append and a request that reads only what is new take the same time at every store size I measured, and the page <a href="insights.html">Insights</a> has the numbers.</p>
       <p>One more point decides whether it fits. A condition looks at event types and not at single items. If two requests work on different items with the same event types at the same time, one of them gets a conflict and reads again. The page <a href="how-it-works.html">How it works</a> shows this with two email addresses.</p>
       <p>Several instances of an application can work on the same storage file. The page <a href="insights.html">Insights</a> shows what I measured and where the limits are.</p>
     </section>
