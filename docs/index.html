@@ -56,16 +56,16 @@ Ok(Registration::NotProcessed)</code></pre>
     </section>
 
     <section class="band white split">
-      <h2>Why I Built It</h2>
-      <p>In my view Event Sourcing should be the standard way to build business applications. Many teams I talk to avoid it, because they see too many concepts and too much technology. However, storing what happened is the simplest thing an application can do. It needs concepts and an integration that are just as simple.</p>
-      <p>For this reason ActaDB knows very little. An event is a position, a type and some bytes. The store never opens a payload, so you do not have to design tags or a payload index before you write the first event.</p>
+      <h2>The Idea Behind It</h2>
+      <p>Event Sourcing should be the standard way to build business applications. An application that stores what happened keeps every fact, and it can answer questions that nobody asked when the events were written. Most teams I talk to still avoid it, because the usual setup brings many concepts and a lot of technology before the first event is stored.</p>
+      <p>ActaDB needs none of this. An event is a position, a type and some bytes. The store never opens a payload, so you write the first event without designing tags or a payload index.</p>
     </section>
 
     <section class="band white split">
-      <h2>Where It Fits</h2>
-      <p>ActaDB is made for applications that run on one machine and store a modest number of events, such as in-house tools, back offices and small products. I think this describes most business applications.</p>
+      <h2>What It Is Made For</h2>
+      <p>ActaDB is made for applications that store a modest number of events, such as in-house tools, back offices and small products. I think this describes most business applications.</p>
       <p>One more point decides whether it fits. A condition looks at event types and not at single items. If two requests work on different items with the same event types at the same time, one of them gets a conflict and reads again. The page <a href="how-it-works.html">How it works</a> shows this with two email addresses.</p>
-      <p>Several instances of an application can share one store when they run on the same machine. ActaDB is not made for instances on different machines, and it is not made for very high write traffic. The page <a href="insights.html">Insights</a> shows what I measured and where the limits are.</p>
+      <p>Several instances of an application can work on the same storage file. The page <a href="insights.html">Insights</a> shows what I measured and where the limits are.</p>
     </section>
 
     <section class="band lemon split" id="get-started">
