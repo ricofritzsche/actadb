@@ -15,6 +15,7 @@ ActaDB 0.1.0 is published on crates.io as `actadb`. It is licensed under the Apa
 - [Home](https://actadb.dev/): what ActaDB is, the idea behind it and how to start
 - [How it works](https://actadb.dev/how-it-works.html): the event, the query by event type, the append with a condition and the checkpoint
 - [Examples](https://actadb.dev/examples.html): a small program that registers every email address only once, in two ways
+- [Seat booking example](https://actadb.dev/seat-booking.html): three processes book seats on the same event store and every seat is booked only once, with a video of one run
 - [Insights](https://actadb.dev/insights.html): what was measured and where the limits are
 - [License](https://actadb.dev/license.html): the two licenses and the terms of a contribution
 
@@ -22,6 +23,7 @@ ActaDB 0.1.0 is published on crates.io as `actadb`. It is licensed under the Apa
 
 - [README of the library](https://raw.githubusercontent.com/ricofritzsche/actadb/main/crates/actadb/README.md): the interface of `actadb` with an example
 - [README of the tool](https://raw.githubusercontent.com/ricofritzsche/actadb/main/crates/actadb-inspect/README.md): `actadb-inspect` lists the records of a storage file
+- [README of the seat booking example](https://raw.githubusercontent.com/ricofritzsche/actadb/main/examples/seat-booking/README.md): three desks as separate processes on one event store, started by one script
 - [README of the warehouse example](https://raw.githubusercontent.com/ricofritzsche/actadb/main/examples/warehouse/README.md): an application with five commands, two queries and an HTTP API
 - [Repository](https://github.com/ricofritzsche/actadb): the source of the library, the tool and the examples
 - [API documentation](https://docs.rs/actadb): the public interface on docs.rs
