@@ -26,6 +26,8 @@ actadb/
     actadb-inspect/      tool crate: lists the records of a storage file
   examples/
     unique-email/        example crate: registers every email address only once, in 2 ways
+    seat-booking/        example crate: 3 desks book seats on one storage file, every seat only once
+      run.sh             starts the 3 desks and the stream of events in one tmux window
     warehouse/           example application: a warehouse app with an HTTP API
       README.md          what the example shows, how to run it, how it is built
       crates/
@@ -48,7 +50,7 @@ There are 4 kinds of crates.
 
 - **Component crates** are libraries without capabilities and without delivery. `actadb` is the only one. A component crate has no knowledge of the domain of an application.
 - **Tool crates** are executables that read stored data for a person. `actadb-inspect` is the only one. A tool crate uses the component crate only through its public interface.
-- **Example crates** are small programs under `examples/` that show how the library is used and what a way of using it costs. `unique-email` is the only one. An example crate is not built like an application and is not published. Its rules are in the section "Example crates".
+- **Example crates** are small programs under `examples/` that show how the library is used and what a way of using it costs. `unique-email` and `seat-booking` are the example crates. An example crate is not built like an application and is not published. Its rules are in the section "Example crates".
 - **The crates of the example application** `warehouse` are under `examples/warehouse/crates/`: `providers`, `warehouse` and `warehouse-http`. Together they show the library in an application with capabilities and an HTTP API. They are not published. Their rules are in the section "Example application".
 
 A further crate is added only when a task names it. A folder or a crate exists only when it holds code. Do not create empty modules or placeholders.
@@ -86,6 +88,7 @@ An example crate shows one thing that a reader can run and read in a few minutes
 - It creates its storage file in the temporary folder of the system and removes it at the end. If the file cannot be removed, the program says so in one line and still ends without an error.
 - It has no tests. Its check is its output: the task that adds or changes an example gives the expected output, and the output of the program is compared with it.
 - Its folder has a `README.md` that says what the example shows, how to run it and how to read its output.
+- `seat-booking` differs in 3 of these rules, because it shows several processes on one storage file and a person types into them. It is started by its script `examples/seat-booking/run.sh` and runs until the person ends it. The script creates the storage file in the temporary folder of the system and removes it at the end, and the program gets the path as an argument. Its check is a run of the program with input from a pipe: the task gives the input and the expected output.
 
 ## Example application
 
