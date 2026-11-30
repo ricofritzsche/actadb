@@ -103,6 +103,7 @@ The folder `docs/` is the public website of ActaDB. GitHub Pages serves it from 
 - The website is static: HTML pages and one stylesheet, `docs/style.css`. It has no build step, no script and no framework.
 - A page loads nothing from another host: no font, no stylesheet, no script and no image. A link to another site is an `<a>` element.
 - Links between the pages are relative, so the website works under any address.
+- The address of the website is `actadb.dev`. The file `docs/CNAME` holds this address for GitHub Pages and contains nothing else.
 - The website uses 3 colors, defined once at the top of `docs/style.css`: lemon `#F6D906`, night `#121212` and lavender `#8B3DFF`. White is used for text on dark surfaces and as the background of the text.
 - The texts of the website are written in the first person, in the voice of the author. A task copies the text it is given and does not correct, shorten or reword it. A text changes only when a task gives the new text.
 - Code that a page shows from this repository is the same as in the repository. A task that changes this code changes the page in the same step.
