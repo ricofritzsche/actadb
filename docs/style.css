@@ -535,6 +535,11 @@ pre i {
   max-width: 30rem;
 }
 
+.foot .about {
+  flex-basis: 100%;
+  max-width: none;
+}
+
 .foot a {
   color: var(--lemon);
 }
