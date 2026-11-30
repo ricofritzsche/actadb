@@ -215,5 +215,5 @@ The conflict tests use the clock to stop a command between its read and its appe
 
 ## Limits
 
-- One process can write to a storage file. A second instance of the application on the same file does not start. `actadb-inspect` can read the file at the same time.
+- Several instances of the application can share one storage file when they run on the same machine. Every instance keeps its own context, so commands of 2 instances can conflict and are then computed again.
 - A query names event types, so the condition of an append is wide: every new event of one of these types counts, also when it belongs to another item. The page [Insights](https://ricofritzsche.github.io/actadb/insights.html) of the website shows what this means under load.
