@@ -1,0 +1,11 @@
+[package]
+name = "seat-booking"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+actadb = { path = "../../crates/actadb", version = "0.1.0" }
+
+[lints]
+workspace = true
