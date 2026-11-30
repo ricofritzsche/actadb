@@ -92,7 +92,8 @@
     <section class="band night split">
       <h2>The Limits</h2>
       <ul class="plain">
-        <li>Only one process can write to the storage file. You cannot run two instances of an application on the same store. A tool can read the file while the application runs.</li>
+        <li>Several instances of an application can share one storage file, but only on the same machine. I have not tested a network file system.</li>
+        <li>Requests of two instances can conflict with each other, because every instance has its own lock.</li>
         <li>The store writes one batch at a time. That gave about 150 writes per second on my machine.</li>
         <li>A query loads all matching events into memory.</li>
         <li>In way one a request gets slower with every event of its types.</li>
@@ -107,7 +108,7 @@
   </main>
 
   <footer class="foot">
-    <p>&copy; 2026 <a href="https://www.linkedin.com/in/ricofritzsche/">Rico Fritzsche</a><br>Last update: 29 November 2026</p>
+    <p>&copy; 2026 <a href="https://www.linkedin.com/in/ricofritzsche/">Rico Fritzsche</a><br>Last update: 30 November 2026</p>
     <nav aria-label="Footer">
       <a href="index.html">Home</a>
       <a href="how-it-works.html">How it works</a>

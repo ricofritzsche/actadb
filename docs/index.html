@@ -63,9 +63,9 @@ Ok(Registration::NotProcessed)</code></pre>
 
     <section class="band white split">
       <h2>Where It Fits</h2>
-      <p>ActaDB is made for applications that run as one process and store a modest number of events, such as in-house tools, back offices and small products. I think this describes most business applications.</p>
+      <p>ActaDB is made for applications that run on one machine and store a modest number of events, such as in-house tools, back offices and small products. I think this describes most business applications.</p>
       <p>One more point decides whether it fits. A condition looks at event types and not at single items. If two requests work on different items with the same event types at the same time, one of them gets a conflict and reads again. The page <a href="how-it-works.html">How it works</a> shows this with two email addresses.</p>
-      <p>It is not made for several instances that share one store, and it is not made for very high write traffic. The page <a href="insights.html">Insights</a> shows what I measured and where the limits are.</p>
+      <p>Several instances of an application can share one store when they run on the same machine. ActaDB is not made for instances on different machines, and it is not made for very high write traffic. The page <a href="insights.html">Insights</a> shows what I measured and where the limits are.</p>
     </section>
 
     <section class="band lemon split" id="get-started">
@@ -111,7 +111,7 @@ fn main() -&gt; Result&lt;(), StoreError&gt; {
   </main>
 
   <footer class="foot">
-    <p>&copy; 2026 <a href="https://www.linkedin.com/in/ricofritzsche/">Rico Fritzsche</a><br>Last update: 29 November 2026</p>
+    <p>&copy; 2026 <a href="https://www.linkedin.com/in/ricofritzsche/">Rico Fritzsche</a><br>Last update: 30 November 2026</p>
     <nav aria-label="Footer">
       <a href="index.html">Home</a>
       <a href="how-it-works.html">How it works</a>
