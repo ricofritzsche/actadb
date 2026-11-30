@@ -2,18 +2,28 @@
 
 `actadb-inspect` lists the records of an ActaDB storage file, one line per record. It opens the file with the read-only reader of `actadb` and does not change it. It also reads a file that an application has open. It knows no event type.
 
+## Install
+
+This command installs the tool from crates.io:
+
+```sh
+cargo install actadb-inspect
+```
+
+Inside the repository it runs without an install, with `cargo run -p actadb-inspect --` in place of `actadb-inspect`.
+
 ## Use
 
 The command takes the path of the storage file:
 
 ```sh
-cargo run -p actadb-inspect -- ./events.redb
+actadb-inspect ./events.redb
 ```
 
 With `--follow` it stays open after the last record and prints every new record that an application stores, until you stop it:
 
 ```sh
-cargo run -p actadb-inspect -- ./events.redb --follow
+actadb-inspect ./events.redb --follow
 ```
 
 When it has printed the records that were there, it writes `phase=follow records=<count> elapsed=<seconds>s` to standard error and waits.
