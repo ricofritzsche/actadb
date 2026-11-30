@@ -6,7 +6,14 @@ The whole program of a desk is one file: [`src/main.rs`](src/main.rs).
 
 ## Run
 
-The example needs [tmux](https://github.com/tmux/tmux/wiki/Installing), which shows the 4 programs in one terminal window. Run the script from the root of the repository:
+> [!NOTE]
+> The example needs [tmux](https://github.com/tmux/tmux/wiki/Installing). It shows the 4 programs in one terminal window.
+>
+> - macOS: `brew install tmux`
+> - Debian or Ubuntu: `sudo apt install tmux`
+> - Windows: tmux does not run on Windows itself. Install WSL with `wsl --install` in PowerShell, install tmux in the Linux of WSL with `sudo apt install tmux`, and run the example there.
+
+Run the script from the root of the repository:
 
 ```sh
 examples/seat-booking/run.sh
