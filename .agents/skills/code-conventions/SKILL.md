@@ -37,7 +37,9 @@ actadb/
   docs/                  the public website of ActaDB, served by GitHub Pages
     style.css            the one stylesheet
     index.html           home: what ActaDB is, why it exists, how to start
-    how-it-works.html    the parts of the store in the order in which a request uses them
+    how-it-works.html    the parts of the store in the order in which a request uses them, with a video
+    how-it-works.mp4     the video of the page how-it-works.html
+    how-it-works.jpg     the picture that the video shows before it plays
     examples.html        the example unique-email and the way to the other examples
     seat-booking.html    the example seat-booking with a video of one run
     seat-booking.mp4     the video of the page seat-booking.html
