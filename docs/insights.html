@@ -27,6 +27,18 @@
       <p class="lead">I built ActaDB to find out how far a store this simple gets. These are the points I would want to know before using it. The numbers come from my machine, a Mac with Apple silicon.</p>
     </section>
 
+    <section class="band night split">
+      <h2>Watch It</h2>
+      <p>The video shows both ways in a console, in about 100 seconds. The email example runs way one and way two, and a measurement runs the warehouse example at four store sizes. The times in the video are those of the machine that recorded it, so they differ from the numbers on this page.</p>
+      <figure class="wide">
+        <video controls preload="none" poster="insights.jpg" width="1920" height="1080">
+          <source src="insights.mp4" type="video/mp4">
+          <a href="insights.mp4">The video as a file</a>
+        </video>
+        <figcaption>A console with the output of the email example and of the measurement. The video has sound.</figcaption>
+      </figure>
+    </section>
+
     <section class="band white split">
       <h2>The Append Stays Fast</h2>
       <p>Appending an event took about 6 ms at every store size I tested, from 1,000 to one million events. The condition adds one check inside the same write. The store looks up in its index of event types whether an event of the queried types was stored after the read. It does not read the events again.</p>
