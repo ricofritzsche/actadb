@@ -71,7 +71,7 @@ cargo run --release -p unique-email</code></pre>
     </section>
 
     <section class="band white split">
-      <h2>Way Two: Keep What You Read</h2>
+      <h2>Way Two: Keep the Addresses</h2>
       <p>The program keeps the addresses it has read, together with the checkpoint of its last read. Only the first request reads all <code>EmailRegistered</code> events. Every later request reads what was stored after the checkpoint and adds it to the kept addresses.</p>
       <pre><code>struct KnownEmails {
     emails: BTreeSet&lt;Vec&lt;u8&gt;&gt;,
