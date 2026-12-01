@@ -44,7 +44,9 @@ actadb/
     seat-booking.html    the example seat-booking with a video of one run
     seat-booking.mp4     the video of the page seat-booking.html
     seat-booking.jpg     the picture that the video shows before it plays
-    insights.html        what was measured and where the limits are
+    insights.html        what was measured and where the limits are, with a video
+    insights.mp4         the video of the page insights.html
+    insights.jpg         the picture that the video shows before it plays
     license.html         the 2 licenses and the terms of a contribution
     llms.txt             what ActaDB is and where its pages are, for LLM agents
     sitemap.xml          the addresses of the pages, for search engines
