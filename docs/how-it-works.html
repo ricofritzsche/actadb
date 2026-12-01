@@ -27,6 +27,18 @@
       <p class="lead">ActaDB has few parts. This page goes through them in the order in which a request uses them.</p>
     </section>
 
+    <section class="band night split">
+      <h2>Watch It</h2>
+      <p>The video goes through the parts of this page in a console, in about a minute and a half. Three small programs store events, read them, append with a condition and read only what is new.</p>
+      <figure class="wide">
+        <video controls preload="none" poster="how-it-works.jpg" width="1920" height="1080">
+          <source src="how-it-works.mp4" type="video/mp4">
+          <a href="how-it-works.mp4">The video as a file</a>
+        </video>
+        <figcaption>A console with the code of three small programs and their output. The video has sound.</figcaption>
+      </figure>
+    </section>
+
     <section class="band white split">
       <h2>An Event Is Three Things</h2>
       <p>The store keeps a position, a type and some bytes for every event. The position is set by the store and grows by one with every event. The type is a name you choose, such as <code>EmailRegistered</code>. The bytes are your payload, and the store never opens them.</p>
@@ -101,7 +113,7 @@
 
   <footer class="foot">
     <p class="about">ActaDB is an embedded event store for Event Sourcing in Rust. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).</p>
-    <p>&copy; 2026 <a href="https://www.linkedin.com/in/ricofritzsche/">Rico Fritzsche</a><br>Last update: 30 November 2026</p>
+    <p>&copy; 2026 <a href="https://www.linkedin.com/in/ricofritzsche/">Rico Fritzsche</a><br>Last update: 1 December 2026</p>
     <nav aria-label="Footer">
       <a href="index.html">Home</a>
       <a href="how-it-works.html">How it works</a>
