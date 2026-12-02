@@ -2,6 +2,7 @@
 members = [
     "crates/actadb",
     "crates/actadb-inspect",
+    "examples/personal-data",
     "examples/seat-booking",
     "examples/unique-email",
     "examples/warehouse/crates/providers",
