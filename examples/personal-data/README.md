@@ -37,7 +37,6 @@ The orders, with the personal data from the table.
 
 Erase customer 1. The row is deleted, and one event says that it happened.
   customer 1   Erased
-  customer 1   rows in the table: 0
 
 The orders after the erasure. No order is lost.
   order 1   coffee grinder   customer 1, personal data erased
@@ -55,9 +54,11 @@ All events in the store. No event holds a name or an email address.
   5   OrderPlaced          customer 1: water kettle
   6   CustomerErased       customer 1
 
-How often the 2 files hold the name and the email address of a customer.
-  Ada Moore, ada@example.com   event store: 0   table: 0
-  Bob Stone, bob@example.com   event store: 0   table: 0
+What is left of the 2 customers.
+  Ada Moore, ada@example.com   rows in the table: 0   found in the event store: 0
+  Bob Stone, bob@example.com   rows in the table: 1   found in the event store: 0
+
+The file of the table is encrypted. Names and email addresses readable in its bytes: 0
 ```
 
 ## How to read the output
@@ -65,10 +66,11 @@ How often the 2 files hold the name and the email address of a customer.
 - **Register.** The name and the email address of a customer are stored as a row in the table, and the table gives the row a number. The event `CustomerRegistered` holds only this number.
 - **Place an order.** The event `OrderPlaced` holds the number of the customer and the item. Before the program appends it, it reads the `CustomerRegistered` and `CustomerErased` events and checks that the customer is registered and not erased. It does not need the table for this. It appends with the token of this read. When the customer was erased in between, the store refuses the append, and the program reads again and refuses the order.
 - **The orders.** The list is built from the `OrderPlaced` events. For every order the program looks up the row of the customer. This is the only place where the events and the personal data come together.
-- **Erase.** The program deletes the row and appends the event `CustomerErased`. This event holds the number of the customer and nothing else. A query then counts the rows of this customer in the table and finds none.
+- **Erase.** The program deletes the row and appends the event `CustomerErased`. This event holds the number of the customer and nothing else.
 - **After the erasure.** All 3 orders are still in the list. The row of customer 1 is gone, and the list says so. A new order for customer 1 is refused, because the store holds the event `CustomerErased` for this customer.
 - **All events.** The store holds 6 events. No event was changed or removed for the erasure, and no event holds a name or an email address.
-- **The 2 files.** At the end the program searches the bytes of both files for the name and the email address of both customers. The storage file of ActaDB holds none of them, because no event ever held them. The DuckDB file shows none of them either, also not those of Bob Stone, whose row still exists. This file is encrypted.
+- **What is left.** For both customers the program counts the rows in the table with a query, and it searches the bytes of the storage file of ActaDB for the name and the email address. Ada Moore has no row any more, and Bob Stone still has his. The storage file holds neither of them, because no event ever held them.
+- **The file of the table.** The program also searches the bytes of the DuckDB file for the names and the email addresses of both customers. It finds none, also not those of Bob Stone, whose row still exists, because this file is encrypted.
 
 ## What the program takes care of
 

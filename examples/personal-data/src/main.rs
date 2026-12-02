@@ -16,8 +16,7 @@ use duckdb::{Connection, OptionalExt};
 const CUSTOMER_REGISTERED: &str = "CustomerRegistered";
 const CUSTOMER_ERASED: &str = "CustomerErased";
 const ORDER_PLACED: &str = "OrderPlaced";
-// The key of the encrypted table. An application takes it from its configuration.
-const KEY: &str = "the key of this example";
+const KEY: &str = "the key of this example"; // An application takes it from its configuration.
 // A sequence gives the numbers, so the number of a deleted row is never given again.
 const CREATE: &str = "CREATE SEQUENCE numbers; CREATE TABLE customers \
     (number BIGINT PRIMARY KEY DEFAULT nextval('numbers'), name VARCHAR, email VARCHAR);";
@@ -32,7 +31,6 @@ const PEOPLE: [(&str, &str); 2] = [
 
 /// A failure of the event store, of the table or of a file, as its message.
 struct Failure(String);
-
 impl<E: std::error::Error> From<E> for Failure {
     fn from(error: E) -> Self {
         Self(error.to_string())
@@ -161,8 +159,6 @@ fn run(store_path: &Path, table_path: &Path) -> Result<(), Failure> {
     print_orders(&store, &table)?;
     println!("\nErase customer 1. The row is deleted, and one event says that it happened.");
     println!("  customer 1   {:?}", erase(&store, &table, 1)?);
-    let rows: i64 = table.query_row(COUNT, [1], |row| row.get(0))?;
-    println!("  customer 1   rows in the table: {rows}");
     println!("\nThe orders after the erasure. No order is lost.");
     print_orders(&store, &table)?;
     println!("\nAn order for the erased customer is refused.");
@@ -173,13 +169,17 @@ fn run(store_path: &Path, table_path: &Path) -> Result<(), Failure> {
         let (position, payload) = (record.position, String::from_utf8_lossy(&record.payload));
         println!("  {position}   {:<18}   {payload}", record.event_type);
     }
+    let rows = [1, 2].map(|number| table.query_row(COUNT, [number], |row| row.get::<_, i64>(0)));
     drop((store, table));
-    println!("\nHow often the 2 files hold the name and the email address of a customer.");
-    for (name, email) in PEOPLE {
-        let in_store = found(store_path, name)? + found(store_path, email)?;
-        let in_table = found(table_path, name)? + found(table_path, email)?;
-        println!("  {name}, {email}   event store: {in_store}   table: {in_table}");
+    println!("\nWhat is left of the 2 customers.");
+    let mut readable = 0;
+    for ((name, mail), rows) in PEOPLE.into_iter().zip(rows) {
+        let (rows, hits) = (rows?, found(store_path, name)? + found(store_path, mail)?);
+        readable += found(table_path, name)? + found(table_path, mail)?;
+        println!("  {name}, {mail}   rows in the table: {rows}   found in the event store: {hits}");
     }
+    print!("\nThe file of the table is encrypted. ");
+    println!("Names and email addresses readable in its bytes: {readable}");
     Ok(())
 }
 
