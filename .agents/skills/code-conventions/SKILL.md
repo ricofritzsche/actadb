@@ -55,6 +55,7 @@ actadb/
     llms.txt             what ActaDB is and where its pages are, for LLM agents
     sitemap.xml          the addresses of the pages, for search engines
     robots.txt           allows every crawler and names the sitemap
+    preview.jpg          the picture in the link preview of a page without a video
 ```
 
 There are 4 kinds of crates.
@@ -126,6 +127,7 @@ The folder `docs/` is the public website of ActaDB. GitHub Pages serves it from 
 - Links between the pages are relative, so the website works under any address.
 - The address of the website is `actadb.dev`. The file `docs/CNAME` holds this address for GitHub Pages and contains nothing else.
 - The head of every page carries a canonical link with the full address of the page, and a link with `rel="describedby"` to `llms.txt`.
+- The head of every page carries 6 Open Graph tags, so that a link to the page shows a preview on other sites: `og:type`, `og:site_name`, `og:title`, `og:description`, `og:url` and `og:image`. The title and the description are the same as in the `<title>` element and in the description of the page, and the address is the one of the canonical link. The image is the picture of the video of the page, or `preview.jpg` for a page without a video. It is given with the full address.
 - The website uses 3 colors, defined once at the top of `docs/style.css`: lemon `#F6D906`, night `#121212` and lavender `#8B3DFF`. White is used for text on dark surfaces and as the background of the text.
 - The texts of the website are written in the first person, in the voice of the author. A task copies the text it is given and does not correct, shorten or reword it. A text changes only when a task gives the new text.
 - Code that a page shows from this repository is the same as in the repository. A task that changes this code changes the page in the same step.
