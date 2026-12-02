@@ -135,6 +135,11 @@ The condition: an append is refused when an address was registered after the rea
       <p>The email example runs in one process. Another example books seats at three desks, and every desk is its own process on the same event store. You can <a href="seat-booking.html">watch one run in a video</a> and try it in one terminal window.</p>
     </section>
 
+    <section class="band white split">
+      <h2>Erase Personal Data</h2>
+      <p>ActaDB never changes or removes a stored event, and a person can still ask that their personal data is erased. Another example keeps the personal data as a row in an encrypted table, and an event holds only the number of this row. You can <a href="personal-data.html">watch one run in a video</a> and run it with one command.</p>
+    </section>
+
     <section class="band lemon split">
       <h2>A Whole Application</h2>
       <p>The email example shows how you use the store. It does not show how several commands work on the same events. For this I added another example to the repository, a warehouse app with five commands, two queries and an HTTP API. You receive goods, reserve them for an order, issue them and count stock.</p>
