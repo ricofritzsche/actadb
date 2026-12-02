@@ -45,6 +45,9 @@ actadb/
     seat-booking.html    the example seat-booking with a video of one run
     seat-booking.mp4     the video of the page seat-booking.html
     seat-booking.jpg     the picture that the video shows before it plays
+    personal-data.html   the example personal-data with a video of one run
+    personal-data.mp4    the video of the page personal-data.html
+    personal-data.jpg    the picture that the video shows before it plays
     insights.html        what was measured and where the limits are, with a video
     insights.mp4         the video of the page insights.html
     insights.jpg         the picture that the video shows before it plays
@@ -128,7 +131,7 @@ The folder `docs/` is the public website of ActaDB. GitHub Pages serves it from 
 - Code that a page shows from this repository is the same as in the repository. A task that changes this code changes the page in the same step.
 - A number on the website was measured. A task does not add or change a number unless the task gives it.
 - The footer of every page starts with the same 2 sentences that say what ActaDB is. They name Event Sourcing, the Dynamic Consistency Boundary (DCB) and Command Context Consistency (CCC), so that a search for these terms finds the website.
-- The footer of every page carries the date of the last change of the website, as `Last update:` followed by day, month and year. A task that changes a file under `docs/` sets this date in the footer of all 6 pages. The prompt gives the date.
+- The footer of every page carries the date of the last change of the website, as `Last update:` followed by day, month and year. A task that changes a file under `docs/` sets this date in the footer of all 7 pages. The prompt gives the date.
 - The file rules above do not apply to `docs/`.
 
 ## Tests
