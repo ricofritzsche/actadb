@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ActaDB example: personal data that can be erased while the events stay</title>
+  <meta name="description" content="An Event Sourcing example with the ActaDB event store: personal data is a row in an encrypted table, an event holds only the number of this row, and an erasure deletes the row while every event stays as it is. With a video of one run.">
+  <link rel="canonical" href="https://actadb.dev/personal-data.html">
+  <link rel="describedby" href="llms.txt">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F6D906'/%3E%3Crect x='6' y='7' width='20' height='4' fill='%23121212'/%3E%3Crect x='6' y='14' width='20' height='4' fill='%23121212'/%3E%3Crect x='6' y='21' width='20' height='4' fill='%238B3DFF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="wordmark" href="index.html">ActaDB</a>
+    <nav aria-label="Pages">
+      <a href="how-it-works.html">How it works</a>
+      <a href="examples.html">Examples</a>
+      <a href="insights.html">Insights</a>
+      <a href="https://github.com/ricofritzsche/actadb">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="band lemon head">
+      <h1>Personal Data That Can Be Erased</h1>
+      <p class="lead">ActaDB never changes or removes a stored event. A person can still ask that their personal data is erased. This example shows a simple way to have both. The personal data is not in the events. It is a row in a table, and an event holds only the number of this row.</p>
+    </section>
+
+    <section class="band night split">
+      <h2>Watch It</h2>
+      <p>The video shows one run of the example in about a minute and a half. The program registers two customers, places three orders, erases one customer and checks what is left of both.</p>
+      <figure class="wide">
+        <video controls preload="none" poster="personal-data.jpg" width="1920" height="1080">
+          <source src="personal-data.mp4" type="video/mp4">
+          <a href="personal-data.mp4">The video as a file</a>
+        </video>
+        <figcaption>The output of one run of the example in a console. The video has sound.</figcaption>
+      </figure>
+    </section>
+
+    <section class="band white split">
+      <h2>Run It</h2>
+      <p>The whole program is <a href="https://github.com/ricofritzsche/actadb/blob/main/examples/personal-data/src/main.rs">one file</a>. You run it from the root of the repository.</p>
+      <pre><code>git clone https://github.com/ricofritzsche/actadb
+cd actadb
+cargo run --release -p personal-data</code></pre>
+      <p>Nothing has to be installed before. The table is in an encrypted <a href="https://duckdb.org">DuckDB</a> file beside the event store. The first build downloads the DuckDB library, and the first run downloads the DuckDB extension <code>httpfs</code>, because DuckDB writes an encrypted file only with this extension. The program creates its two files in the temporary folder of your system and removes them at the end.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>A Number Instead of a Name</h2>
+      <p>A registration stores the name and the email address as a row in the table, and the table gives the row a number. The event <code>CustomerRegistered</code> gets only this number.</p>
+      <pre><code>/// Stores the personal data as a row and appends an event with the number of the row.
+/// The event holds no name and no email address.
+fn register(store: &amp;EventStore, table: &amp;Connection, person: (&amp;str, &amp;str)) -&gt; Result&lt;i64, Failure&gt; {
+    let customer: i64 = <b>table.query_row(INSERT, [person.0, person.1], |row| row.get(0))?</b>;
+    let registered = <b>event(CUSTOMER_REGISTERED, format!("customer {customer}"))</b>;
+    if let Err(error) = store.append(vec![registered], None) {
+        table.execute(DELETE, [customer])?;
+        return Err(error.into());
+    }
+    Ok(customer)
+}</code></pre>
+      <p>Notice that the payload of the event is <code>customer 1</code> and nothing else. The row is stored first and the event after it. If the append fails, the program deletes the row again, so no row stays without its event. <code>INSERT</code> and <code>DELETE</code> are the SQL statements on the table.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>The Erasure</h2>
+      <p>An erasure deletes the row of the customer and appends one event that says so.</p>
+      <pre><code>/// Deletes the row of the customer and appends an event that says so.
+/// The row is deleted first, so the personal data is gone even if the append does not happen.
+fn erase(store: &amp;EventStore, table: &amp;Connection, customer: i64) -&gt; Result&lt;Answer, Failure&gt; {
+    let query = Query::event_types([CUSTOMER_REGISTERED, CUSTOMER_ERASED]);
+    let who = format!("customer {customer}");
+    for _attempt in 1..=3 {
+        let selection = store.query(&amp;query)?;
+        if !holds(&amp;selection.records, CUSTOMER_REGISTERED, &amp;who) {
+            return Ok(Answer::CustomerUnknown);
+        }
+        <b>table.execute(DELETE, [customer])?</b>;
+        if holds(&amp;selection.records, CUSTOMER_ERASED, &amp;who) {
+            return Ok(Answer::CustomerErased);
+        }
+        let erased = event(CUSTOMER_ERASED, who.clone());
+        match <b>store.append(vec![erased], Some(selection.token))?</b> {
+            Commit::Appended { .. } =&gt; return Ok(Answer::Erased),
+            Commit::Conflict =&gt; continue,
+        }
+    }
+    Ok(Answer::NotProcessed)
+}</code></pre>
+      <p>Notice that this function removes no event. The row is deleted first, so the personal data is gone even if the program stops before the append. The next erasure of this customer then appends the event. The event <code>CustomerErased</code> holds the number of the customer and nothing else.</p>
+    </section>
+
+    <section class="band night split">
+      <h2>What It Prints</h2>
+      <p>Every run prints the same. This is the first part, from the registration to an order for the erased customer.</p>
+      <pre><code>Register 2 customers. The table gets name and email, the event gets the number.
+  customer 1   Ada Moore &lt;ada@example.com&gt;
+  customer 2   Bob Stone &lt;bob@example.com&gt;
+
+Place 3 orders. An order is an event with the number of the customer.
+  customer 1   coffee grinder   Placed
+  customer 2   desk lamp        Placed
+  customer 1   water kettle     Placed
+
+The orders, with the personal data from the table.
+  order 1   coffee grinder   Ada Moore &lt;ada@example.com&gt;
+  order 2   desk lamp        Bob Stone &lt;bob@example.com&gt;
+  order 3   water kettle     Ada Moore &lt;ada@example.com&gt;
+
+Erase customer 1. The row is deleted, and one event says that it happened.
+  customer 1   Erased
+
+The orders after the erasure. No order is lost.
+  order 1   coffee grinder   customer 1, personal data erased
+  order 2   desk lamp        Bob Stone &lt;bob@example.com&gt;
+  order 3   water kettle     customer 1, personal data erased
+
+An order for the erased customer is refused.
+  customer 1   tea pot          CustomerErased</code></pre>
+      <p>The list of orders is built from the <code>OrderPlaced</code> events. For every order the program looks up the row of the customer, and this is the only place where the events and the personal data come together. After the erasure all three orders are still in the list. The row of customer 1 is gone, and the list says so.</p>
+      <p>The new order for customer 1 is refused. The function that places an order does not need the table for this. It reads the <code>CustomerRegistered</code> and <code>CustomerErased</code> events, finds the erasure and appends nothing.</p>
+      <p>The second part is the check at the end.</p>
+      <pre><code>All events in the store. No event holds a name or an email address.
+  1   CustomerRegistered   customer 1
+  2   CustomerRegistered   customer 2
+  3   OrderPlaced          customer 1: coffee grinder
+  4   OrderPlaced          customer 2: desk lamp
+  5   OrderPlaced          customer 1: water kettle
+  6   CustomerErased       customer 1
+
+What is left of the 2 customers.
+  Ada Moore, ada@example.com   rows in the table: 0   found in the event store: 0
+  Bob Stone, bob@example.com   rows in the table: 1   found in the event store: 0
+
+The file of the table is encrypted. Names and email addresses readable in its bytes: 0</code></pre>
+      <p>The store holds six events. No event was changed or removed for the erasure, and no event holds a name or an email address.</p>
+      <p>For both customers the program then counts the rows in the table with a query, and it searches the bytes of the storage file of ActaDB for the name and the email address. Ada Moore has no row any more, and Bob Stone still has his. The storage file holds neither of them, because no event ever held them.</p>
+      <p>The last line is about the file of the table. The program searches its bytes for the names and the email addresses of both customers and finds none, also not those of Bob Stone, whose row still exists. The reason is that this file is encrypted.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>A Note on Deleted Rows</h2>
+      <p>After the erasure no query returns the row. DuckDB still keeps the bytes of a deleted row in its file, encrypted like everything else in it, until the database is copied into a new file with <code>COPY FROM DATABASE</code>. Not every application needs this step. An application that also has to remove these bytes copies the database after an erasure, or at regular times.</p>
+      <p>The <a href="https://github.com/ricofritzsche/actadb/tree/main/examples/personal-data">README of the example</a> says what the program takes care of and what the example leaves out.</p>
+    </section>
+
+    <section class="band lemon split">
+      <h2>A Table Beside the Store</h2>
+      <p>The example is about the principle and not about DuckDB. Another database with a table can take its place. What counts is that personal data never gets into an event. Then the events can stay as they are, and an erasure is one deleted row and one new event.</p>
+      <p>The page <a href="how-it-works.html">How It Works</a> explains the append with its condition. The page <a href="examples.html">Examples</a> leads to the other examples.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p class="about">ActaDB is an embedded event store for Event Sourcing in Rust. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).</p>
+    <p>&copy; 2026 <a href="https://www.linkedin.com/in/ricofritzsche/">Rico Fritzsche</a><br>Last update: 2 December 2026</p>
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="examples.html">Examples</a>
+      <a href="insights.html">Insights</a>
+      <a href="https://github.com/ricofritzsche/actadb">GitHub</a>
+      <a href="license.html">License</a>
+      <a href="https://ricofritzsche.me">Blog</a>
+    </nav>
+  </footer>
+</body>
+</html>
