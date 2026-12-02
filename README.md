@@ -21,9 +21,10 @@ The website explains how the store works, shows an example and says what was mea
 |---|---|
 | [`unique-email`](examples/unique-email/README.md) | Every email address is registered only once: first with a full read for every request, then with kept addresses and a read of only what is new |
 | [`seat-booking`](examples/seat-booking/README.md) | 3 desks book seats at the same time, each as its own process on the same storage file. Every seat is booked only once, and a fourth pane shows every event as it is stored |
+| [`personal-data`](examples/personal-data/README.md) | Personal data that can be erased: it is a row in a table of an encrypted DuckDB file, and an event holds only the number of this row. An erasure deletes the row, and the events stay as they are |
 | [`warehouse`](examples/warehouse/README.md) | A warehouse app with an HTTP API: receive goods, reserve them for an order, issue them and count stock. It shows how an application with several commands and queries is built on ActaDB |
 
-`unique-email` and `seat-booking` are one program in one file each. `warehouse` is an application in 3 crates. All are run from the root, and their READMEs give the command.
+`unique-email`, `seat-booking` and `personal-data` are one program in one file each. `warehouse` is an application in 3 crates. All are run from the root, and their READMEs give the command.
 
 ## Build and test
 
