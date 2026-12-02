@@ -24,7 +24,7 @@ The crate `actadb` is built to be published on crates.io. These rules come from 
 
 Keys that every crate of the workspace shares are set in `[workspace.package]` of the root manifest and inherited with `<key>.workspace = true`.
 
-An example crate is not published. Its manifest holds `name`, the inherited `edition` and `license`, `publish = false`, the dependency on `actadb` and the lints of the workspace. It holds no `version`, no `description` and no `repository`.
+An example crate is not published. Its manifest holds `name`, the inherited `edition` and `license`, `publish = false`, the dependency on `actadb` and the lints of the workspace. It holds no `version`, no `description` and no `repository`. The manifest of `personal-data` also holds the dependency on `duckdb` with its version.
 
 The manifests of the example application follow the same rule and add the dependencies they need: a crate of the same application with `path`, an external crate with its version.
 
