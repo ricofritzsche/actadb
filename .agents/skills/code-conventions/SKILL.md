@@ -1,6 +1,6 @@
 ---
 name: code-conventions
-description: Use for any task that creates or changes files in this repository. Covers the repository layout, the kinds of crates, Rust rules, file rules, example crates, the example application, the website, tests, progress output, removing what is no longer needed, commits, and how to end a task. Do not use for how the store works (see $event-store) or for manifests, the public interface and publishing (see $crate-rules).
+description: Use for any task that creates or changes files in this repository. Covers the repository layout, the kinds of crates, Rust rules, file rules, example crates, the example application, the interface crate, the .NET binding, the website, tests, progress output, removing what is no longer needed, commits, and how to end a task. Do not use for how the store works (see $event-store) or for manifests, the public interface and publishing (see $crate-rules).
 ---
 
 # Code conventions
@@ -24,6 +24,12 @@ actadb/
   crates/
     actadb/              component crate: query, append, context token, storage
     actadb-inspect/      tool crate: lists the records of a storage file
+    actadb-ffi/          interface crate: the library as a native library with a C interface
+  bindings/
+    dotnet/              the .NET binding
+      README.md          what the binding is, how to build, test and use it
+      src/ActaDB/        the C# library, with the folder Interop for the native library
+      tests/ActaDB.Tests/  the tests of the C# library
   examples/
     unique-email/        example crate: registers every email address only once, in 2 ways
     seat-booking/        example crate: 3 desks book seats on one storage file, every seat only once
@@ -58,10 +64,11 @@ actadb/
     preview.jpg          the picture in the link preview of a page without a video
 ```
 
-There are 4 kinds of crates.
+There are 5 kinds of crates.
 
 - **Component crates** are libraries without capabilities and without delivery. `actadb` is the only one. A component crate has no knowledge of the domain of an application.
 - **Tool crates** are executables that read stored data for a person. `actadb-inspect` is the only one. A tool crate uses the component crate only through its public interface.
+- **Interface crates** build the component crate as a native library with a C interface, so that other languages can load it. `actadb-ffi` is the only one. An interface crate uses the component crate only through its public interface and is not published. Its rules are in the section "Interface crate".
 - **Example crates** are small programs under `examples/` that show how the library is used and what a way of using it costs. `unique-email`, `seat-booking` and `personal-data` are the example crates. An example crate is not built like an application and is not published. Its rules are in the section "Example crates".
 - **The crates of the example application** `warehouse` are under `examples/warehouse/crates/`: `providers`, `warehouse` and `warehouse-http`. Together they show the library in an application with capabilities and an HTTP API. They are not published. Their rules are in the section "Example application".
 
@@ -72,7 +79,7 @@ A further crate is added only when a task names it. A folder or a crate exists o
 - Stable toolchain pinned in `rust-toolchain.toml`. Edition 2024.
 - `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `python3 scripts/check-structure.py crates`, `python3 scripts/check-structure.py examples/warehouse/crates` and `cargo test --workspace --locked` pass before a commit.
 - No `unwrap` or `expect` outside tests. A technical failure is an `Err` with a typed error. A conflict of an append is a value of the result type, not an error (see `$event-store`).
-- `#![forbid(unsafe_code)]` in every crate.
+- `#![forbid(unsafe_code)]` in every crate except `actadb-ffi`. A C interface cannot be written without `unsafe`, so this crate carries `#![deny(unsafe_op_in_unsafe_fn)]` instead.
 - Anything that reaches stored data or a caller is produced in a deterministic order. No iteration over `HashMap` or `HashSet` when the order reaches output.
 - A new dependency changes only `Cargo.toml` and `Cargo.lock`, gets one sentence in `AGENTS.md` saying what it does, and is named in the task report.
 - Public functions carry a short doc comment saying what they compute and what they do not do.
@@ -115,6 +122,35 @@ The example application `warehouse` shows ActaDB in an application: commands and
 - Its manifests set `publish = false` and no `version` (see `$crate-rules`).
 - It is run from the root with `PORT` and `EVENT_STORE_PATH` set: `cargo run --release -p warehouse-http`. It is a server and runs until it is stopped. It prints one line when it listens and one line when it stops, and no progress in between.
 - `examples/warehouse/README.md` says what the example shows, how to run it and how it is built. A task that changes a route, an event, the structure or what a capability keeps changes this README in the same step.
+
+## Interface crate
+
+The crate `actadb-ffi` is the C interface of ActaDB. A binding for another language loads its native library.
+
+- It lives in `crates/actadb-ffi/` and uses `actadb` only through its public interface. A function of the interface adds no rule and no default of its own: it reads what the caller handed over, calls the store and hands the result back.
+- Every exported function is named `actadb_` followed by what it does. It is `unsafe extern "C"` and carries a doc comment with a section `# Safety` that says what the caller guarantees.
+- A function that can fail returns a status and writes its results to places of the caller. Its body runs inside `guard::run`, so that no panic leaves the library.
+- `unsafe` is used only to read what the caller handed over and to hand a result back. Every `unsafe` block has a comment that starts with `SAFETY:` and says why it is sound.
+- Names, events and records cross the interface as frames. The functions, the statuses, the frames and the rules for who frees what are described in `crates/actadb-ffi/README.md`. A task that changes one of them changes this README and the .NET binding in the same step.
+- The tests of the crate call the functions of the interface as a caller would. A frame is compared with hand-written bytes.
+- The file rules and the rules for tests of this skill apply to it.
+- Its manifest sets `publish = false` and no `version` (see `$crate-rules`).
+
+## .NET binding
+
+The folder `bindings/dotnet` holds the .NET binding: the C# library `ActaDB` over the native library of `actadb-ffi`.
+
+- The library is the project `bindings/dotnet/src/ActaDB`, and its tests are the project `bindings/dotnet/tests/ActaDB.Tests`. Both target `net10.0`.
+- The public types are in the root of `src/ActaDB`, in the namespace `ActaDB`. They mirror the public interface of the crate `actadb`, with names in the style of .NET. A public type or function is added, renamed or removed only when a task names it.
+- Everything that talks to the native library is `internal` and lives in the folder `src/ActaDB/Interop`: the declarations of the native functions, the handles and the frames. The declarations use `LibraryImport`, and a handle is a `SafeHandle`.
+- The library adds no rule and no default to the store. A check that the store makes, such as the one for a query without event types, is not repeated in C#.
+- One type per file, and the file carries the name of the type. A file has at most 200 lines.
+- The library has no dependency besides .NET. Only the test project uses NuGet packages.
+- The native library is not committed. `cargo build --release -p actadb-ffi` builds it, and the project of the library copies it from `target/release` to the output folder. Without it the build of the library stops with a message that names this command.
+- The tests open real storage files, each test in a folder of its own in the temporary folder of the system, and remove the folder at the end. Their expectations are hand-written, as for the Rust tests.
+- `dotnet test bindings/dotnet/tests/ActaDB.Tests` passes before a commit. The folders `bin` and `obj` are not committed.
+- `bindings/dotnet/README.md` says what the binding is and how to build, test and use it. A task that changes a public type changes this README in the same step.
+- The binding is not published on NuGet. No task packs or pushes a package.
 
 ## Website
 
