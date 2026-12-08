@@ -14,6 +14,13 @@ The website explains how the store works, shows an example and says what was mea
 |---|---|---|
 | [`actadb`](crates/actadb/README.md) | Library | The store, with an example of its use |
 | [`actadb-inspect`](crates/actadb-inspect/README.md) | Command | Lists the records of a storage file |
+| [`actadb-ffi`](crates/actadb-ffi/README.md) | Native library | The store with a C interface, for bindings to other languages. It is not published |
+
+## Bindings
+
+| Binding | Content |
+|---|---|
+| [.NET](bindings/dotnet/README.md) | The C# library `ActaDB` over the native library of `actadb-ffi`. It is built from this repository and is not on NuGet yet |
 
 ## Examples
 
@@ -34,6 +41,8 @@ The toolchain is pinned in `rust-toolchain.toml`. These commands run from the ro
 cargo build --workspace --locked
 cargo test --workspace --locked
 ```
+
+The .NET binding also needs the .NET SDK, version 10 or newer. Its README gives the commands that build the native library and run the tests of the binding.
 
 ## License
 
