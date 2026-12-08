@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/actadb",
+    "crates/actadb-ffi",
     "crates/actadb-inspect",
     "examples/personal-data",
     "examples/seat-booking",
