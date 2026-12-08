@@ -1,3 +1,5 @@
 /target
 /.idea/
 *.redb
+/bindings/dotnet/**/bin/
+/bindings/dotnet/**/obj/

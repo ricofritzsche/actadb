@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>ActaDB</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- The native library is built from the crate actadb-ffi. It is expected in the release folder of Cargo. -->
+  <PropertyGroup>
+    <NativeLibraryName Condition="$([MSBuild]::IsOSPlatform('Windows'))">actadb_ffi.dll</NativeLibraryName>
+    <NativeLibraryName Condition="$([MSBuild]::IsOSPlatform('OSX'))">libactadb_ffi.dylib</NativeLibraryName>
+    <NativeLibraryName Condition="'$(NativeLibraryName)' == ''">libactadb_ffi.so</NativeLibraryName>
+    <NativeLibraryPath>$(MSBuildThisFileDirectory)../../../../target/release/$(NativeLibraryName)</NativeLibraryPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(NativeLibraryPath)" Link="$(NativeLibraryName)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <InternalsVisibleTo Include="ActaDB.Tests" />
+  </ItemGroup>
+
+  <Target Name="RequireNativeLibrary" BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('$(NativeLibraryPath)')" Text="The native library $(NativeLibraryName) is missing. Build it first, from the root of the repository: cargo build --release -p actadb-ffi" />
+  </Target>
+
+</Project>
