@@ -14,19 +14,21 @@ The crate `actadb` is built to be published on crates.io. These rules come from 
 | `name` | Only letters, numbers, `-` and `_`. On crates.io ASCII only and at most 64 characters. The library crate is named `actadb`. |
 | `version` | 3 numeric parts. Required for publishing. An example crate sets none, and Cargo then uses `0.0.0`. |
 | `description` | Plain text, no Markdown. Required by crates.io. |
-| `license` | `MIT OR Apache-2.0`, set once in `[workspace.package]`. Required by crates.io. The texts are `LICENSE-APACHE` and `LICENSE-MIT` in the root. Every crate folder under `crates/` has a symbolic link to both, so that they are part of its package. |
+| `license` | `MIT OR Apache-2.0`, set once in `[workspace.package]`. Required by crates.io. The texts are `LICENSE-APACHE` and `LICENSE-MIT` in the root. The folders of the published crates, `crates/actadb` and `crates/actadb-inspect`, have a symbolic link to both, so that they are part of their packages. |
 | `repository` | `https://github.com/ricofritzsche/actadb`, set once in `[workspace.package]`. |
 | `homepage` | `https://actadb.dev/`, the website, set once in `[workspace.package]`. |
 | `readme` | When the field is not set, Cargo uses `README.md` in the folder of the package. crates.io shows this file as the page of the crate. |
 | `keywords` | At most 5. Each one is ASCII, has at most 20 characters, starts with a letter or a number, and contains only letters, numbers, `_`, `-` and `+`. |
 | `categories` | At most 5. Each one matches a slug from `https://crates.io/category_slugs` exactly. |
-| `publish` | Not set for the crates under `crates/`. `publish = false` blocks publishing, and every crate under `examples/` sets it. |
+| `publish` | Not set for `actadb` and `actadb-inspect`. `publish = false` blocks publishing. Every crate under `examples/` sets it, and so does the interface crate `actadb-ffi`. |
 
 Keys that every crate of the workspace shares are set in `[workspace.package]` of the root manifest and inherited with `<key>.workspace = true`.
 
 An example crate is not published. Its manifest holds `name`, the inherited `edition` and `license`, `publish = false`, the dependency on `actadb` and the lints of the workspace. It holds no `version`, no `description` and no `repository`. The manifest of `personal-data` also holds the dependency on `duckdb` with its version.
 
 The manifests of the example application follow the same rule and add the dependencies they need: a crate of the same application with `path`, an external crate with its version.
+
+The interface crate `actadb-ffi` is not published either. Its manifest holds `name`, the inherited `edition` and `license`, `publish = false`, the crate type `cdylib` in `[lib]`, the dependency on `actadb` with `path` and `version`, `tempfile` in `[dev-dependencies]` and the lints of the workspace. It holds no `version`, no `description` and no `repository`.
 
 ## Dependencies
 
@@ -81,7 +83,7 @@ crates.io shows the `README.md` of a crate as its page. Its reader may have only
 A release is a version of `actadb` and `actadb-inspect` on crates.io. Both crates always carry the same version and are released together.
 
 - A release happens when the human decides it. A commit, a push or a merge never releases anything.
-- A change under `docs/`, in a skill, in `AGENTS.md`, in the README of the repository or under `examples/` needs no release. The website is live with the push to `main`.
+- A change under `docs/`, `examples/`, `bindings/` or `crates/actadb-ffi/`, in a skill, in `AGENTS.md` or in the README of the repository needs no release. The website is live with the push to `main`.
 - A change in a crate under `crates/`, including its `README.md`, reaches crates.io only with the next release.
 - A task prepares a release only when the prompt asks for it and names the version. It sets the version in both crate manifests and in the dependency of `actadb-inspect` on `actadb`, adds the entry to `CHANGELOG.md`, and runs `cargo publish --dry-run -p actadb -p actadb-inspect`.
 - `CHANGELOG.md` in the root has one entry per released version, the newest first. An entry has the version as its heading and a few lines on what changed for a user of the crates.
