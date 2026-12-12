@@ -20,7 +20,7 @@ The website explains how the store works, shows an example and says what was mea
 
 | Binding | Content |
 |---|---|
-| [.NET](bindings/dotnet/README.md) | The C# library `ActaDB` over the native library of `actadb-ffi`. It is built from this repository and is not on NuGet yet |
+| [.NET](bindings/dotnet/README.md) | The C# library `ActaDB` over `actadb-ffi` |
 
 ## Examples
 
