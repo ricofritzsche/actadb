@@ -20,8 +20,10 @@ final class NativeMethods {
             Native.register(NativeMethods.class, LIBRARY);
         } catch (UnsatisfiedLinkError error) {
             var missing = new UnsatisfiedLinkError(
-                    "The native library actadb_ffi could not be loaded. Build it from the root of the repository with"
-                            + " `cargo build --release -p actadb-ffi` and start the JVM with"
+                    "The native library actadb_ffi could not be loaded. The package on Maven Central carries it for"
+                            + " Windows x64, macOS on Apple silicon and Intel, and Linux with glibc 2.34 or later on"
+                            + " x64 and ARM64. For another platform or a build from source, build it from the root of"
+                            + " the repository with `cargo build --release -p actadb-ffi` and start the JVM with"
                             + " -Djna.library.path=<repository>/target/release");
             missing.initCause(error);
             throw missing;

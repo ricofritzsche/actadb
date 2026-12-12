@@ -6,10 +6,39 @@
 
   <groupId>dev.actadb</groupId>
   <artifactId>actadb</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
   <packaging>jar</packaging>
 
   <name>ActaDB</name>
+  <description>ActaDB is an embedded event store for the JVM with conditional appends.</description>
+  <url>https://actadb.dev/</url>
+
+  <licenses>
+    <license>
+      <name>MIT</name>
+      <url>https://github.com/ricofritzsche/actadb/blob/main/LICENSE-MIT</url>
+      <comments>ActaDB is available under your choice of the MIT License or the Apache License 2.0.</comments>
+    </license>
+    <license>
+      <name>Apache-2.0</name>
+      <url>https://github.com/ricofritzsche/actadb/blob/main/LICENSE-APACHE</url>
+      <comments>ActaDB is available under your choice of the MIT License or the Apache License 2.0.</comments>
+    </license>
+  </licenses>
+
+  <developers>
+    <developer>
+      <name>ActaDB</name>
+      <email>maven@actadb.dev</email>
+      <organizationUrl>https://actadb.dev/</organizationUrl>
+    </developer>
+  </developers>
+
+  <scm>
+    <connection>scm:git:https://github.com/ricofritzsche/actadb.git</connection>
+    <developerConnection>scm:git:ssh://git@github.com/ricofritzsche/actadb.git</developerConnection>
+    <url>https://github.com/ricofritzsche/actadb</url>
+  </scm>
 
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
@@ -18,6 +47,11 @@
     <junit.version>6.1.2</junit.version>
     <!-- The native library is built from the crate actadb-ffi. The tests load it from the release folder of Cargo. -->
     <native.library.folder>${project.basedir}/../../target/release</native.library.folder>
+    <!-- A release takes the native libraries of all platforms and the third-party notices from the folders that the NuGet package uses. -->
+    <native.staging.folder>${project.basedir}/../../target/nuget</native.staging.folder>
+    <notices.folder>${project.basedir}/../../target/nuget-notices</notices.folder>
+    <!-- With true, mvn deploy builds the bundle for Maven Central and uploads nothing. -->
+    <central.skipUpload>false</central.skipUpload>
   </properties>
 
   <dependencies>
@@ -59,7 +93,143 @@
           </systemPropertyVariables>
         </configuration>
       </plugin>
+      <plugin>
+        <groupId>org.sonatype.central</groupId>
+        <artifactId>central-publishing-maven-plugin</artifactId>
+        <version>0.12.0</version>
+        <extensions>true</extensions>
+        <configuration>
+          <publishingServerId>central</publishingServerId>
+          <deploymentName>ActaDB ${project.version}</deploymentName>
+          <skipUpload>${central.skipUpload}</skipUpload>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!-- The build of a release: the jar with the native libraries of all platforms, its sources, its Javadoc and the signatures. -->
+    <profile>
+      <id>release</id>
+      <build>
+        <resources>
+          <resource>
+            <directory>${native.staging.folder}/osx-arm64/native</directory>
+            <targetPath>darwin-aarch64</targetPath>
+          </resource>
+          <resource>
+            <directory>${native.staging.folder}/osx-x64/native</directory>
+            <targetPath>darwin-x86-64</targetPath>
+          </resource>
+          <resource>
+            <directory>${native.staging.folder}/linux-arm64/native</directory>
+            <targetPath>linux-aarch64</targetPath>
+          </resource>
+          <resource>
+            <directory>${native.staging.folder}/linux-x64/native</directory>
+            <targetPath>linux-x86-64</targetPath>
+          </resource>
+          <resource>
+            <directory>${native.staging.folder}/win-x64/native</directory>
+            <targetPath>win32-x86-64</targetPath>
+          </resource>
+          <resource>
+            <directory>${notices.folder}</directory>
+            <targetPath>META-INF/licenses</targetPath>
+          </resource>
+          <resource>
+            <directory>${project.basedir}/../..</directory>
+            <targetPath>META-INF</targetPath>
+            <includes>
+              <include>LICENSE-MIT</include>
+              <include>LICENSE-APACHE</include>
+            </includes>
+          </resource>
+        </resources>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <version>3.7.0</version>
+            <executions>
+              <execution>
+                <id>require-release-inputs</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <rules>
+                    <requireFilesExist>
+                      <message>A release needs the native libraries of all 5 platforms in target/nuget/&lt;platform&gt;/native/ and the third-party notices in target/nuget-notices/. Stage them as for the NuGet package: copy the actadb-ffi builds, and run python3 bindings/dotnet/stage-nuget-notices.py.</message>
+                      <files>
+                        <file>${native.staging.folder}/osx-arm64/native/libactadb_ffi.dylib</file>
+                        <file>${native.staging.folder}/osx-x64/native/libactadb_ffi.dylib</file>
+                        <file>${native.staging.folder}/linux-arm64/native/libactadb_ffi.so</file>
+                        <file>${native.staging.folder}/linux-x64/native/libactadb_ffi.so</file>
+                        <file>${native.staging.folder}/win-x64/native/actadb_ffi.dll</file>
+                        <file>${notices.folder}/README.md</file>
+                      </files>
+                    </requireFilesExist>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <!-- The tests of a release load the native library from the jar content, as an application does. -->
+              <systemPropertyVariables combine.self="override"/>
+            </configuration>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <version>3.4.0</version>
+            <configuration>
+              <excludeResources>true</excludeResources>
+            </configuration>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals>
+                  <goal>jar-no-fork</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <version>3.12.0</version>
+            <executions>
+              <execution>
+                <id>attach-javadocs</id>
+                <goals>
+                  <goal>jar</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>3.2.8</version>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>sign</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 
 </project>
