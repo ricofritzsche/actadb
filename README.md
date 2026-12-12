@@ -21,7 +21,7 @@ The website explains how the store works, shows an example and says what was mea
 | Binding | Content |
 |---|---|
 | [.NET](bindings/dotnet/README.md) | The C# library `ActaDB` over `actadb-ffi` |
-| [JVM](bindings/jvm/README.md) | The Java library `dev.actadb:actadb` over `actadb-ffi`, for Java, Kotlin and Scala. It is built from this repository and is not on Maven Central yet |
+| [JVM](bindings/jvm/README.md) | The Java library `dev.actadb:actadb` over `actadb-ffi`, for Java, Kotlin and Scala |
 
 ## Examples
 

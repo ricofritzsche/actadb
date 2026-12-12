@@ -2,7 +2,43 @@
 
 The JVM binding of ActaDB is a small Java library over the Rust library. Java, Kotlin and Scala applications use the same library. A JVM application and a Rust application can open the same storage file at the same time. The [`actadb-inspect`](https://crates.io/crates/actadb-inspect) tool lists the stored events.
 
-The library is not on Maven Central yet. It is built from this repository.
+## Install
+
+ActaDB needs Java 17 or newer and a 64-bit JVM. If Maven Central carries ActaDB, add it to your project. The package brings JNA and the native library with it.
+
+With Maven:
+
+```xml
+<dependency>
+  <groupId>dev.actadb</groupId>
+  <artifactId>actadb</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+With Gradle:
+
+```kotlin
+implementation("dev.actadb:actadb:0.1.0")
+```
+
+With sbt:
+
+```scala
+libraryDependencies += "dev.actadb" % "actadb" % "0.1.0"
+```
+
+| Platform | Folder of the native library in the jar |
+|---|---|
+| Windows | `win32-x86-64` |
+| macOS | `darwin-aarch64`, `darwin-x86-64` |
+| Linux with glibc 2.34 or later | `linux-aarch64`, `linux-x86-64` |
+
+Java 24 and newer print a warning about native access unless the JVM is started with `--enable-native-access=ALL-UNNAMED`. Java 17 and 21 accept the option too.
+
+## License
+
+ActaDB is available under your choice of the MIT License or Apache License 2.0. The jar includes both license texts and a folder `META-INF/licenses` with the Rust dependencies' license and attribution files. JNA is a dependency of its own, under the Apache License 2.0 or the LGPL 2.1 or later.
 
 ## Build and test
 
@@ -17,29 +53,17 @@ The first run of Maven downloads JNA, JUnit and the Maven plugins.
 
 ## Use it
 
-To use a local checkout, install the library into your local Maven repository.
+To use a local checkout, install the library into your local Maven repository and add the dependency from above to your project.
 
 ```sh
 mvn -f bindings/jvm/pom.xml install
 ```
 
-Then add it to your project. Maven adds JNA with it.
-
-```xml
-<dependency>
-  <groupId>dev.actadb</groupId>
-  <artifactId>actadb</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
-</dependency>
-```
-
-The library loads the native library through JNA. Start your application with the folder that holds the native library.
+A library that was built this way holds no native library. Start your application with the folder that holds the native library of your build.
 
 ```sh
 java -Djna.library.path=path/to/actadb/target/release --enable-native-access=ALL-UNNAMED -jar your-application.jar
 ```
-
-Java 24 and newer print a warning about native access without `--enable-native-access=ALL-UNNAMED`. Java 17 and 21 accept the option too.
 
 The function `claimName` stores a name only if no one has claimed it before.
 
@@ -66,12 +90,15 @@ public final class ClaimName {
         var query = Query.eventTypes("NameClaimed");
         for (int attempt = 1; attempt <= 3; attempt++) {
             var selection = store.query(query);
-            if (selection.records().stream().anyMatch(record -> Arrays.equals(record.payload(), wanted))) {
-                return "Taken";
+            for (var record : selection.records()) {
+                if (Arrays.equals(record.payload(), wanted)) {
+                    return "Taken";
+                }
             }
 
             var claimed = new Event("NameClaimed", wanted);
-            if (store.append(List.of(claimed), selection.token()) instanceof Commit.Appended) {
+            var commit = store.append(List.of(claimed), selection.token());
+            if (commit instanceof Commit.Appended) {
                 return "Claimed";
             }
         }
@@ -118,12 +145,14 @@ import scala.jdk.CollectionConverters.*
 
 def claimName(store: EventStore, name: String, attempt: Int = 1): String =
   val selection = store.query(Query.eventTypes("NameClaimed"))
-  if selection.records.asScala.exists(record => String(record.payload, "UTF-8") == name) then "Taken"
+  val names = selection.records.asScala.map(record => String(record.payload, "UTF-8"))
+  if names.contains(name) then "Taken"
   else
     val claimed = Event("NameClaimed", name.getBytes("UTF-8"))
     store.append(JavaList.of(claimed), selection.token) match
       case _: Commit.Appended => "Claimed"
-      case _: Commit.Conflict => if attempt < 3 then claimName(store, name, attempt + 1) else "NotProcessed"
+      case _: Commit.Conflict if attempt < 3 => claimName(store, name, attempt + 1)
+      case _: Commit.Conflict => "NotProcessed"
 ```
 
 ## Interface
