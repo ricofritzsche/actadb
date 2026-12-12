@@ -3,3 +3,4 @@
 *.redb
 /bindings/dotnet/**/bin/
 /bindings/dotnet/**/obj/
+/bindings/jvm/target/
