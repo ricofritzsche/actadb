@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ActaDB: an embedded event store for Event Sourcing in Rust</title>
-  <meta name="description" content="ActaDB is an embedded event store for Event Sourcing in Rust. It keeps the events of an application in one file, in the order in which they were stored. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).">
+  <title>ActaDB: an embedded event store for Event Sourcing in Rust and .NET</title>
+  <meta name="description" content="ActaDB is an embedded event store for Event Sourcing. It is written in Rust and available for Rust and .NET. It keeps the events of an application in one file, in the order in which they were stored. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).">
   <link rel="canonical" href="https://actadb.dev/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ActaDB">
-  <meta property="og:title" content="ActaDB: an embedded event store for Event Sourcing in Rust">
-  <meta property="og:description" content="ActaDB is an embedded event store for Event Sourcing in Rust. It keeps the events of an application in one file, in the order in which they were stored. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).">
+  <meta property="og:title" content="ActaDB: an embedded event store for Event Sourcing in Rust and .NET">
+  <meta property="og:description" content="ActaDB is an embedded event store for Event Sourcing. It is written in Rust and available for Rust and .NET. It keeps the events of an application in one file, in the order in which they were stored. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).">
   <meta property="og:url" content="https://actadb.dev/">
   <meta property="og:image" content="https://actadb.dev/preview.jpg">
   <link rel="describedby" href="llms.txt">
@@ -31,8 +31,9 @@
     <section class="band lemon hero">
       <div>
         <h1>Simply store what happened.</h1>
-        <p class="lead">ActaDB is an embedded event store for Rust. It keeps the events of an application in one file, in the order in which they were stored, and it never changes or removes one.</p>
+        <p class="lead">ActaDB is an embedded event store. It keeps the events of an application in one file, in the order in which they were stored, and it never changes or removes one.</p>
         <p class="actions"><a class="main" href="#get-started">Get started</a> <a href="how-it-works.html">See how it works</a></p>
+        <p class="note">ActaDB is written in Rust and available for <a href="#get-started">Rust</a> and <a href="dotnet.html">.NET</a>.</p>
       </div>
       <div>
         <ol class="ledger">
@@ -78,7 +79,13 @@ Ok(Registration::NotProcessed)</code></pre>
 
     <section class="band lemon split" id="get-started">
       <h2>Get Started</h2>
-      <p>ActaDB is young. Its version is 0.1.0, and its interface can still change. It is published on <a href="https://crates.io/crates/actadb">crates.io</a>.</p>
+      <p>ActaDB is young. Its version is 0.1.0, and its interface can still change. It is published on <a href="https://crates.io/crates/actadb">crates.io</a> for Rust and on <a href="https://www.nuget.org/packages/ActaDB">NuGet</a> for .NET.</p>
+      <div class="tabs">
+      <input type="radio" name="get-started" id="start-rust" checked>
+      <label for="start-rust">Rust</label>
+      <input type="radio" name="get-started" id="start-dotnet">
+      <label for="start-dotnet">.NET</label>
+      <div class="panel">
       <p>Create a project with <code>cargo new</code> and add ActaDB to its <code>Cargo.toml</code>.</p>
       <pre><code>[dependencies]
 actadb = "0.1.0"</code></pre>
@@ -108,6 +115,32 @@ fn main() -&gt; Result&lt;(), StoreError&gt; {
       <pre><code>1 EmailRegistered
 2 EmailRegistered</code></pre>
       <p>The second run stored the address again. <code>None</code> means that the append has no condition, so the store takes every event. To keep an address unique, the append needs the token of a read, as shown above.</p>
+      </div>
+      <div class="panel">
+      <p>Create a project with <code>dotnet new console</code> and add ActaDB to it.</p>
+      <pre><code>dotnet add package ActaDB</code></pre>
+      <p>This small program stores one event and reads it back. It goes into <code>Program.cs</code>.</p>
+      <pre><code>using System.Text;
+using ActaDB;
+
+using var store = <b>EventStore.Open</b>("events.redb");
+
+var registered = new Event("EmailRegistered", Encoding.UTF8.GetBytes("ada@example.com"));
+<b>store.Append</b>([registered], token: null);
+
+var selection = <b>store.Query</b>(Query.EventTypes("EmailRegistered"));
+foreach (var record in selection.Records)
+{
+    Console.WriteLine($"{record.Position} {record.EventType}");
+}</code></pre>
+      <p>Run it twice with <code>dotnet run</code>. The first run prints one record.</p>
+      <pre><code>1 EmailRegistered</code></pre>
+      <p>The second run prints two.</p>
+      <pre><code>1 EmailRegistered
+2 EmailRegistered</code></pre>
+      <p>The second run stored the address again. <code>null</code> means that the append has no condition, so the store takes every event. To keep an address unique, the append needs the token of a read. The page <a href="dotnet.html">ActaDB for .NET</a> shows this in C# and F#.</p>
+      </div>
+      </div>
       <p>The payload is bytes. ActaDB does not look inside, so you can use JSON, MessagePack or plain text. The tool <a href="https://github.com/ricofritzsche/actadb/tree/main/crates/actadb-inspect">actadb-inspect</a> lists the records of a file, also while the application runs. With <code>--follow</code> it stays open and prints every new record. It shows MessagePack as JSON, text as text and everything else as hex.</p>
       <p>Next, read <a href="how-it-works.html">how it works</a> or run the <a href="examples.html">example</a>.</p>
     </section>
