@@ -173,7 +173,9 @@ The folder `bindings/jvm` holds the JVM binding: the Java library `dev.actadb:ac
 - The tests open real storage files, each test in a folder of its own in the temporary folder of the system, and remove the folder at the end. Their expectations are hand-written, as for the Rust tests.
 - `mvn -f bindings/jvm/pom.xml verify` passes before a commit. The folder `bindings/jvm/target` is not committed.
 - `bindings/jvm/README.md` says what the binding is and how to build, test and use it. A task that changes a public type changes this README in the same step.
-- The binding is not published on Maven Central. No task runs `mvn install` or `mvn deploy`.
+- The binding is built to be published on Maven Central as `dev.actadb:actadb`. `pom.xml` carries what Maven Central requires: the description, the address of the website, both licenses, the developer and the repository. A task changes the version in `pom.xml` only when the prompt gives the new version.
+- A release is built with the profile `release` of `pom.xml`: `mvn -f bindings/jvm/pom.xml -P release verify`. The profile puts the native libraries of the 5 platforms into the jar, each in the folder in which JNA looks for it, and both license texts and the third-party notices under `META-INF`. It runs the tests against the native library in the content of the jar, builds the sources jar and the Javadoc jar, and signs. The native libraries and the notices are the ones that are staged for the NuGet package, in `target/nuget/<platform>/native/` and in `target/nuget-notices/`. Without them the build stops with a message.
+- Only the human publishes: `mvn -f bindings/jvm/pom.xml -P release deploy` signs with his key and uploads to Maven Central, and he publishes the upload there. A task runs `mvn deploy` only when the prompt asks for it, and only with `-Dgpg.skip=true -Dcentral.skipUpload=true`, which signs nothing and uploads nothing. No task runs `mvn install`.
 
 ## Website
 

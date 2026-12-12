@@ -3,7 +3,7 @@
 ActaDB is an embedded event store, built as a Rust library. It keeps events in one sequence in one storage file and never changes or removes a stored event. It has 2 functions: query and append. A query can continue after the checkpoint of an earlier read. An append can carry the condition that what was read still holds.
 
 - `crates/` holds the Cargo workspace: the component crate `actadb`, which is the library, the tool crate `actadb-inspect`, and the interface crate `actadb-ffi`, which builds the library as a native library with a C interface for other languages. A crate is added when its part starts, not before.
-- `bindings/` holds the bindings for other languages. `bindings/dotnet` is the .NET binding: the C# library `ActaDB` over the native library of `actadb-ffi`, with its tests. It is not published on NuGet. `bindings/jvm` is the JVM binding: the Java library `dev.actadb:actadb` over the same native library, with its tests, for Java, Kotlin and Scala. It is not published on Maven Central.
+- `bindings/` holds the bindings for other languages. `bindings/dotnet` is the .NET binding: the C# library `ActaDB` over the native library of `actadb-ffi`, with its tests. It is not published on NuGet. `bindings/jvm` is the JVM binding: the Java library `dev.actadb:actadb` over the same native library, with its tests, for Java, Kotlin and Scala. It is built to be published on Maven Central as `dev.actadb:actadb`.
 - `examples/` holds the examples of the workspace. They are not published. `unique-email`, `seat-booking` and `personal-data` are example crates: small programs that show how the library is used. `warehouse` is the example application: a warehouse app with 5 commands, 2 queries and an HTTP API, in 3 crates under `examples/warehouse/crates/`.
 - `docs/` holds the public website of ActaDB, served by GitHub Pages: static HTML pages with one stylesheet, and 3 files for search engines and LLM agents. It is not a place for design documents.
 - The library is built to be published on crates.io under the name `actadb`. `$crate-rules` holds the rules for that.
@@ -25,7 +25,7 @@ ActaDB is an embedded event store, built as a Rust library. It keeps events in o
 - Nothing is kept that is no longer needed. A tool, a crate, a file or a setting that is no longer used is removed in the same task, not left beside its replacement.
 - Work in the smallest step that produces a testable result. One goal per task. End every task with what was done, which commands were run, and what was left out.
 - These words are not used as names or architecture terms: decide and its derivatives, service, manager, repository, helper, util, and the suffix Outcome. Use compute, calculate, evaluate, resolve, or the name of the operation.
-- Only the human publishes. No task runs `cargo publish` without `--dry-run`, and no task runs `cargo login`, `cargo yank`, `cargo owner`, `dotnet nuget push` or `mvn deploy`.
+- Only the human publishes. No task runs `cargo publish` without `--dry-run`, and no task runs `mvn deploy` without `-Dgpg.skip=true -Dcentral.skipUpload=true`, which signs nothing and uploads nothing. No task runs `cargo login`, `cargo yank`, `cargo owner` or `dotnet nuget push`.
 
 ## Before a commit
 
@@ -58,3 +58,4 @@ One sentence per external crate, saying what it does for this repository. A new 
 - `xunit`, `xunit.runner.visualstudio` and `Microsoft.NET.Test.Sdk` are NuGet packages that run the tests of the .NET binding. The C# library itself has no dependency besides .NET.
 - `jna` loads the native library of `actadb-ffi` into the JVM and calls its functions. It is the only dependency of the Java library of the JVM binding.
 - `junit-jupiter` runs the tests of the JVM binding.
+- The Maven plugins `maven-enforcer-plugin`, `maven-source-plugin`, `maven-javadoc-plugin`, `maven-gpg-plugin` and `central-publishing-maven-plugin` build a release of the JVM binding: they check that the native libraries are staged, build the sources jar and the Javadoc jar, sign, and upload to Maven Central.
