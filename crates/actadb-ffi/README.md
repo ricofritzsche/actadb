@@ -1,6 +1,6 @@
 # actadb-ffi
 
-The C interface of ActaDB. This crate builds the library `actadb` as a native library that other languages load: `libactadb_ffi.so` on Linux, `libactadb_ffi.dylib` on macOS and `actadb_ffi.dll` on Windows. The .NET binding in [`bindings/dotnet`](../../bindings/dotnet/README.md) is built on it.
+The C interface of ActaDB. This crate builds the library `actadb` as a native library that other languages load: `libactadb_ffi.so` on Linux, `libactadb_ffi.dylib` on macOS and `actadb_ffi.dll` on Windows. The .NET binding in [`bindings/dotnet`](../../bindings/dotnet/README.md) and the JVM binding in [`bindings/jvm`](../../bindings/jvm/README.md) are built on it.
 
 The crate adds nothing to the store. Every function hands its work to the public interface of `actadb`. It is not published on crates.io.
 

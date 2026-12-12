@@ -1,6 +1,6 @@
 ---
 name: code-conventions
-description: Use for any task that creates or changes files in this repository. Covers the repository layout, the kinds of crates, Rust rules, file rules, example crates, the example application, the interface crate, the .NET binding, the website, tests, progress output, removing what is no longer needed, commits, and how to end a task. Do not use for how the store works (see $event-store) or for manifests, the public interface and publishing (see $crate-rules).
+description: Use for any task that creates or changes files in this repository. Covers the repository layout, the kinds of crates, Rust rules, file rules, example crates, the example application, the interface crate, the .NET binding, the JVM binding, the website, tests, progress output, removing what is no longer needed, commits, and how to end a task. Do not use for how the store works (see $event-store) or for manifests, the public interface and publishing (see $crate-rules).
 ---
 
 # Code conventions
@@ -30,6 +30,11 @@ actadb/
       README.md          what the binding is, how to build, test and use it
       src/ActaDB/        the C# library, with the folder Interop for the native library
       tests/ActaDB.Tests/  the tests of the C# library
+    jvm/                 the JVM binding
+      README.md          what the binding is, how to build, test and use it
+      pom.xml            the Maven project of the Java library
+      src/main/java/dev/actadb/  the Java library
+      src/test/java/dev/actadb/  the tests of the Java library
   examples/
     unique-email/        example crate: registers every email address only once, in 2 ways
     seat-booking/        example crate: 3 desks book seats on one storage file, every seat only once
@@ -132,7 +137,7 @@ The crate `actadb-ffi` is the C interface of ActaDB. A binding for another langu
 - Every exported function is named `actadb_` followed by what it does. It is `unsafe extern "C"` and carries a doc comment with a section `# Safety` that says what the caller guarantees.
 - A function that can fail returns a status and writes its results to places of the caller. Its body runs inside `guard::run`, so that no panic leaves the library.
 - `unsafe` is used only to read what the caller handed over and to hand a result back. Every `unsafe` block has a comment that starts with `SAFETY:` and says why it is sound.
-- Names, events and records cross the interface as frames. The functions, the statuses, the frames and the rules for who frees what are described in `crates/actadb-ffi/README.md`. A task that changes one of them changes this README and the .NET binding in the same step.
+- Names, events and records cross the interface as frames. The functions, the statuses, the frames and the rules for who frees what are described in `crates/actadb-ffi/README.md`. A task that changes one of them changes this README, the .NET binding and the JVM binding in the same step.
 - The tests of the crate call the functions of the interface as a caller would. A frame is compared with hand-written bytes.
 - The file rules and the rules for tests of this skill apply to it.
 - Its manifest sets `publish = false` and no `version` (see `$crate-rules`).
@@ -152,6 +157,25 @@ The folder `bindings/dotnet` holds the .NET binding: the C# library `ActaDB` ove
 - `dotnet test bindings/dotnet/tests/ActaDB.Tests` passes before a commit. The folders `bin` and `obj` are not committed.
 - `bindings/dotnet/README.md` says what the binding is and how to build, test and use it. A task that changes a public type changes this README in the same step.
 - The binding is not published on NuGet. No task packs or pushes a package.
+
+## JVM binding
+
+The folder `bindings/jvm` holds the JVM binding: the Java library `dev.actadb:actadb` over the native library of `actadb-ffi`. Java, Kotlin and Scala applications use the same library.
+
+- The library is one Maven project, `bindings/jvm/pom.xml`. Its code is under `src/main/java/dev/actadb`, and its tests are under `src/test/java/dev/actadb`. Both are compiled for Java 17, and a warning of the compiler stops the build.
+- The public types are in the package `dev.actadb`. They mirror the public interface of the crate `actadb`, with names in the style of Java. They are the 10 types that are declared `public`. A public type or method is added, renamed or removed only when a task names it.
+- Everything that talks to the native library is in the same package and is not `public`: the declarations of the native functions in `NativeMethods`, a pointer of the native library in `NativePointer`, the results of the native library in `RawSelection` and `RawCommit`, and the frames in `Frames`. Java has no visibility between one package and the whole program, so these types share the package of the public types.
+- The native functions are called through JNA with direct mapping, and a length is a `long`, so the library needs a 64-bit JVM. JNA is the only dependency of the library. Only the tests use JUnit.
+- A pointer that the native library handed out is held by one `NativePointer`, which gives it back once: when the store or the reader is closed, or when the token or the checkpoint is no longer referenced.
+- The library adds no rule and no default to the store. A check that the store makes, such as the one for a query without event types, is not repeated in Java.
+- One top-level type per file, and the file carries the name of the type. A file has at most 200 lines.
+- The native library is not committed. `cargo build --release -p actadb-ffi` builds it, and the tests load it from `target/release`. Without it the tests fail with a message that names this command.
+- The tests open real storage files, each test in a folder of its own in the temporary folder of the system, and remove the folder at the end. Their expectations are hand-written, as for the Rust tests.
+- `mvn -f bindings/jvm/pom.xml verify` passes before a commit. The folder `bindings/jvm/target` is not committed.
+- `bindings/jvm/README.md` says what the binding is and how to build, test and use it. A task that changes a public type changes this README in the same step.
+- The binding is built to be published on Maven Central as `dev.actadb:actadb`. `pom.xml` carries what Maven Central requires: the description, the address of the website, both licenses, the developer and the repository. A task changes the version in `pom.xml` only when the prompt gives the new version.
+- A release is built with the profile `release` of `pom.xml`: `mvn -f bindings/jvm/pom.xml -P release verify`. The profile puts the native libraries of the 5 platforms into the jar, each in the folder in which JNA looks for it, and both license texts and the third-party notices under `META-INF`. It runs the tests against the native library in the content of the jar, builds the sources jar and the Javadoc jar, and signs. The native libraries and the notices are the ones that are staged for the NuGet package, in `target/nuget/<platform>/native/` and in `target/nuget-notices/`. Without them the build stops with a message.
+- Only the human publishes: `mvn -f bindings/jvm/pom.xml -P release deploy` signs with his key and uploads to Maven Central, and he publishes the upload there. A task runs `mvn deploy` only when the prompt asks for it, and only with `-Dgpg.skip=true -Dcentral.skipUpload=true`, which signs nothing and uploads nothing. No task runs `mvn install`.
 
 ## Website
 
