@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ActaDB for .NET: an embedded event store for C# and F#</title>
+  <meta name="description" content="ActaDB for .NET is the embedded event store ActaDB as a NuGet package for C# and F#. An application keeps its events in one file and keeps its rules with a conditional append. It is the same store as in Rust and writes the same storage file.">
+  <link rel="canonical" href="https://actadb.dev/dotnet.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ActaDB">
+  <meta property="og:title" content="ActaDB for .NET: an embedded event store for C# and F#">
+  <meta property="og:description" content="ActaDB for .NET is the embedded event store ActaDB as a NuGet package for C# and F#. An application keeps its events in one file and keeps its rules with a conditional append. It is the same store as in Rust and writes the same storage file.">
+  <meta property="og:url" content="https://actadb.dev/dotnet.html">
+  <meta property="og:image" content="https://actadb.dev/preview.jpg">
+  <link rel="describedby" href="llms.txt">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F6D906'/%3E%3Crect x='6' y='7' width='20' height='4' fill='%23121212'/%3E%3Crect x='6' y='14' width='20' height='4' fill='%23121212'/%3E%3Crect x='6' y='21' width='20' height='4' fill='%238B3DFF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="wordmark" href="index.html">ActaDB</a>
+    <nav aria-label="Pages">
+      <a href="how-it-works.html">How it works</a>
+      <a href="examples.html">Examples</a>
+      <a href="insights.html">Insights</a>
+      <a href="https://github.com/ricofritzsche/actadb">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="band lemon head">
+      <h1>ActaDB for .NET</h1>
+      <p class="lead">The NuGet package ActaDB brings the store to C# and F#. I built it as a small layer over the Rust library, so it is the same store with the same two functions, query and append.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>Install</h2>
+      <p>ActaDB targets .NET 10. You add the <a href="https://www.nuget.org/packages/ActaDB">package</a> to your project with one command.</p>
+      <pre><code>dotnet add package ActaDB</code></pre>
+      <p>The package carries the store for these platforms, so nothing else has to be installed.</p>
+      <ul class="plain">
+        <li>Windows on x64</li>
+        <li>macOS on Apple silicon and on Intel</li>
+        <li>Linux with glibc 2.34 or later on x64 and on ARM64</li>
+      </ul>
+    </section>
+
+    <section class="band white split">
+      <h2>Keep a Rule</h2>
+      <p>The function <code>ClaimName</code> stores a name only if no one has claimed it before. It reads the claimed names, and it appends with the token of this read. If another request claimed a name in between, the store answers with a conflict and stores nothing, and the function reads again.</p>
+      <pre><code>using System.Text;
+using ActaDB;
+
+using var store = EventStore.Open("events.redb");
+Console.WriteLine($"first call: {ClaimName(store, "ada")}");
+Console.WriteLine($"second call: {ClaimName(store, "ada")}");
+
+static string ClaimName(EventStore store, string name)
+{
+    var query = Query.EventTypes("NameClaimed");
+    for (var attempt = 1; attempt &lt;= 3; attempt++)
+    {
+        var selection = <b>store.Query(query)</b>;
+        if (selection.Records.Any(record =&gt; Encoding.UTF8.GetString(record.Payload) == name))
+        {
+            return "Taken";
+        }
+
+        var claimed = new Event("NameClaimed", Encoding.UTF8.GetBytes(name));
+        if (<b>store.Append([claimed], selection.Token)</b> is Commit.Appended)
+        {
+            return "Claimed";
+        }
+    }
+
+    return "NotProcessed";
+}</code></pre>
+      <p>Notice that a conflict is a value and not an exception. The first run prints <code>Claimed</code> and <code>Taken</code>. Every later run prints <code>Taken</code> twice, because the file still holds the name.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>The Same in F#</h2>
+      <p>The package is a plain .NET library, so F# uses it in the same way.</p>
+      <pre><code>open System.Text
+open ActaDB
+
+let claimName (store: EventStore) (name: string) =
+    let query = Query.EventTypes "NameClaimed"
+    let rec attempt number =
+        if number &gt; 3 then "NotProcessed"
+        else
+            let selection = <b>store.Query query</b>
+            let isName (record: EventRecord) =
+                Encoding.UTF8.GetString record.Payload = name
+            if selection.Records |&gt; Seq.exists isName then "Taken"
+            else
+                let claimed = Event("NameClaimed", Encoding.UTF8.GetBytes name)
+                match <b>store.Append([| claimed |], selection.Token)</b> with
+                | :? Commit.Appended -&gt; "Claimed"
+                | _ -&gt; attempt (number + 1)
+    attempt 1</code></pre>
+    </section>
+
+    <section class="band white split">
+      <h2>What Is Different in .NET</h2>
+      <ul class="plain">
+        <li>A position and a recorded time are a <code>long</code>.</li>
+        <li>A token serves one append. A second append with the same token throws an <code>InvalidOperationException</code>.</li>
+        <li>A query without event types and an append without events throw an <code>ArgumentException</code>. A failure of the storage file throws a <code>StoreException</code>.</li>
+        <li>One <code>EventStore</code> can be used from several threads at the same time. An application opens it once and shares it.</li>
+        <li>An application closes its store with <code>Dispose</code> when it stops.</li>
+      </ul>
+    </section>
+
+    <section class="band lemon split">
+      <h2>One File for Rust and .NET</h2>
+      <p>A .NET application and a Rust application can open the same storage file at the same time. The tool <a href="https://crates.io/crates/actadb-inspect">actadb-inspect</a> lists what a .NET application stored, also while it runs.</p>
+      <p>The page <a href="how-it-works.html">How It Works</a> explains the append with its condition. The page <a href="examples.html">Examples</a> shows more of the store, with the code in Rust.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p class="about">ActaDB is an embedded event store for Event Sourcing, written in Rust and available for Rust and .NET. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).</p>
+    <p>&copy; 2026 <a href="https://www.linkedin.com/in/ricofritzsche/">Rico Fritzsche</a><br>Last update: 12 December 2026</p>
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="examples.html">Examples</a>
+      <a href="insights.html">Insights</a>
+      <a href="dotnet.html">.NET</a>
+      <a href="https://github.com/ricofritzsche/actadb">GitHub</a>
+      <a href="license.html">License</a>
+      <a href="https://ricofritzsche.me">Blog</a>
+    </nav>
+  </footer>
+</body>
+</html>
