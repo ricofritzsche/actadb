@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ActaDB for Java: an embedded event store for Java, Kotlin and Scala</title>
+  <meta name="description" content="ActaDB for Java is the embedded event store ActaDB as a package on Maven Central for Java, Kotlin and Scala. An application keeps its events in one file and keeps its rules with a conditional append. It is the same store as in Rust and writes the same storage file.">
+  <link rel="canonical" href="https://actadb.dev/java.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ActaDB">
+  <meta property="og:title" content="ActaDB for Java: an embedded event store for Java, Kotlin and Scala">
+  <meta property="og:description" content="ActaDB for Java is the embedded event store ActaDB as a package on Maven Central for Java, Kotlin and Scala. An application keeps its events in one file and keeps its rules with a conditional append. It is the same store as in Rust and writes the same storage file.">
+  <meta property="og:url" content="https://actadb.dev/java.html">
+  <meta property="og:image" content="https://actadb.dev/preview.jpg">
+  <link rel="describedby" href="llms.txt">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F6D906'/%3E%3Crect x='6' y='7' width='20' height='4' fill='%23121212'/%3E%3Crect x='6' y='14' width='20' height='4' fill='%23121212'/%3E%3Crect x='6' y='21' width='20' height='4' fill='%238B3DFF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="wordmark" href="index.html">ActaDB</a>
+    <nav aria-label="Pages">
+      <a href="how-it-works.html">How it works</a>
+      <a href="examples.html">Examples</a>
+      <a href="insights.html">Insights</a>
+      <a href="https://github.com/ricofritzsche/actadb">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="band lemon head">
+      <h1>ActaDB for Java</h1>
+      <p class="lead">The package <code>dev.actadb:actadb</code> on Maven Central brings the store to Java, Kotlin and Scala. I built it as a small layer over the Rust library, so it is the same store with the same two functions, query and append.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>Install</h2>
+      <p>ActaDB needs Java 17 or newer. You add the <a href="https://central.sonatype.com/artifact/dev.actadb/actadb">package</a> to your project as one dependency. This is the dependency for Maven.</p>
+      <pre><code>&lt;dependency&gt;
+  &lt;groupId&gt;dev.actadb&lt;/groupId&gt;
+  &lt;artifactId&gt;actadb&lt;/artifactId&gt;
+  &lt;version&gt;0.1.0&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+      <p>With Gradle it is one line.</p>
+      <pre><code>implementation("dev.actadb:actadb:0.1.0")</code></pre>
+      <p>With sbt it is one line too.</p>
+      <pre><code>libraryDependencies += "dev.actadb" % "actadb" % "0.1.0"</code></pre>
+      <p>The package carries the store for these platforms, so nothing else has to be installed.</p>
+      <ul class="plain">
+        <li>Windows on x64</li>
+        <li>macOS on Apple silicon and on Intel</li>
+        <li>Linux with glibc 2.34 or later on x64 and on ARM64</li>
+      </ul>
+      <p>Java 24 and newer print a warning about native access, because the store is a native library. You turn it off when you start the JVM with <code>--enable-native-access=ALL-UNNAMED</code>. A program that Maven starts gets this option through the variable <code>MAVEN_OPTS</code>.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>Keep a Rule</h2>
+      <p>The function <code>claimName</code> stores a name only if no one has claimed it before. It reads the claimed names, and it appends with the token of this read. If another request claimed a name in between, the store answers with a conflict and stores nothing, and the function reads again.</p>
+      <pre><code>import dev.actadb.Commit;
+import dev.actadb.Event;
+import dev.actadb.EventStore;
+import dev.actadb.Query;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
+
+public final class ClaimName {
+    public static void main(String[] args) {
+        try (var store = EventStore.open(Path.of("events.redb"))) {
+            System.out.println("first call: " + claimName(store, "ada"));
+            System.out.println("second call: " + claimName(store, "ada"));
+        }
+    }
+
+    static String claimName(EventStore store, String name) {
+        byte[] wanted = name.getBytes(StandardCharsets.UTF_8);
+        var query = Query.eventTypes("NameClaimed");
+        for (int attempt = 1; attempt &lt;= 3; attempt++) {
+            var selection = <b>store.query(query)</b>;
+            for (var record : selection.records()) {
+                if (Arrays.equals(record.payload(), wanted)) {
+                    return "Taken";
+                }
+            }
+
+            var claimed = new Event("NameClaimed", wanted);
+            var commit = <b>store.append(List.of(claimed), selection.token())</b>;
+            if (commit instanceof Commit.Appended) {
+                return "Claimed";
+            }
+        }
+
+        return "NotProcessed";
+    }
+}</code></pre>
+      <p>Notice that a conflict is a value and not an exception. The first run prints <code>Claimed</code> and <code>Taken</code>. Every later run prints <code>Taken</code> twice, because the file still holds the name.</p>
+    </section>
+
+    <section class="band white split">
+      <h2>The Same in Kotlin</h2>
+      <p>The package is a plain Java library, so Kotlin uses it in the same way.</p>
+      <pre><code>import dev.actadb.Commit
+import dev.actadb.Event
+import dev.actadb.EventStore
+import dev.actadb.Query
+
+fun claimName(store: EventStore, name: String): String {
+    val query = Query.eventTypes("NameClaimed")
+    repeat(3) {
+        val selection = <b>store.query(query)</b>
+        if (selection.records.any { it.payload.decodeToString() == name }) {
+            return "Taken"
+        }
+
+        val claimed = Event("NameClaimed", name.encodeToByteArray())
+        if (<b>store.append(listOf(claimed), selection.token)</b> is Commit.Appended) {
+            return "Claimed"
+        }
+    }
+
+    return "NotProcessed"
+}</code></pre>
+    </section>
+
+    <section class="band white split">
+      <h2>The Same in Scala</h2>
+      <p>Scala uses the same package. The append takes a Java list, and the records of a read are a Java list too.</p>
+      <pre><code>import dev.actadb.{Commit, Event, EventStore, Query}
+import java.util.List as JavaList
+import scala.jdk.CollectionConverters.*
+
+def claimName(store: EventStore, name: String, attempt: Int = 1): String =
+  val selection = <b>store.query(Query.eventTypes("NameClaimed"))</b>
+  val names = selection.records.asScala.map(record =&gt; String(record.payload, "UTF-8"))
+  if names.contains(name) then "Taken"
+  else
+    val claimed = Event("NameClaimed", name.getBytes("UTF-8"))
+    <b>store.append(JavaList.of(claimed), selection.token)</b> match
+      case _: Commit.Appended =&gt; "Claimed"
+      case _: Commit.Conflict if attempt &lt; 3 =&gt; claimName(store, name, attempt + 1)
+      case _: Commit.Conflict =&gt; "NotProcessed"</code></pre>
+    </section>
+
+    <section class="band white split">
+      <h2>What Is Different in Java</h2>
+      <ul class="plain">
+        <li>The path of the storage file is a <code>Path</code>. A position and a recorded time are a <code>long</code>.</li>
+        <li>An append without a condition takes only the events. An append with a condition takes the events and the token.</li>
+        <li>A token serves one append. A second append with the same token throws an <code>IllegalStateException</code>.</li>
+        <li>A query without event types and an append without events throw an <code>IllegalArgumentException</code>. A failure of the storage file throws a <code>StoreException</code>.</li>
+        <li>One <code>EventStore</code> can be used from several threads at the same time. An application opens it once and shares it.</li>
+        <li>An application closes its store with <code>close</code> when it stops.</li>
+      </ul>
+    </section>
+
+    <section class="band lemon split">
+      <h2>One File for Rust, .NET and Java</h2>
+      <p>A Java application, a .NET application and a Rust application can open the same storage file at the same time. The tool <a href="https://crates.io/crates/actadb-inspect">actadb-inspect</a> lists what a Java application stored, also while it runs.</p>
+      <p>The page <a href="how-it-works.html">How It Works</a> explains the append with its condition. The page <a href="examples.html">Examples</a> shows more of the store, with the code in Rust.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p class="about">ActaDB is an embedded event store for Event Sourcing, written in Rust and available for Rust, .NET and Java. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).</p>
+    <p>&copy; 2026 <a href="https://www.linkedin.com/in/ricofritzsche/">Rico Fritzsche</a><br>Last update: 12 December 2026</p>
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="examples.html">Examples</a>
+      <a href="insights.html">Insights</a>
+      <a href="dotnet.html">.NET</a>
+      <a href="java.html">Java</a>
+      <a href="https://github.com/ricofritzsche/actadb">GitHub</a>
+      <a href="license.html">License</a>
+      <a href="https://ricofritzsche.me">Blog</a>
+    </nav>
+  </footer>
+</body>
+</html>

@@ -63,6 +63,7 @@ actadb/
     insights.mp4         the video of the page insights.html
     insights.jpg         the picture that the video shows before it plays
     dotnet.html          ActaDB for .NET: the NuGet package, with a function that keeps a rule in C# and in F#
+    java.html            ActaDB for Java: the package on Maven Central, with a function that keeps a rule in Java, in Kotlin and in Scala
     license.html         the 2 licenses and the terms of a contribution
     llms.txt             what ActaDB is and where its pages are, for LLM agents
     sitemap.xml          the addresses of the pages, for search engines
@@ -182,7 +183,7 @@ The folder `bindings/jvm` holds the JVM binding: the Java library `dev.actadb:ac
 The folder `docs/` is the public website of ActaDB. GitHub Pages serves it from the branch `main`. It is not a place for design documents.
 
 - The website is static: HTML pages and one stylesheet, `docs/style.css`. It has no build step, no script and no framework.
-- The website presents ActaDB as an embedded event store that is written in Rust and available for Rust and .NET. The home page and the footer of every page say so. Code for .NET is shown in 2 places: in the tab .NET of the section "Get Started" of the home page, and on the page `dotnet.html`. Every other page shows its code in Rust.
+- The website presents ActaDB as an embedded event store that is written in Rust and available for Rust, .NET and Java. The home page and the footer of every page say so. Code for .NET is shown in 2 places: in the tab .NET of the section "Get Started" of the home page, and on the page `dotnet.html`. Code for Java is shown in the tab Java of the same section and on the page `java.html`, which also shows Kotlin and Scala, because they use the Java package. Every other page shows its code in Rust.
 - Tabs work without a script. A group of tabs is an element with the class `tabs` that holds one radio input and one label per tab, followed by one element with the class `panel` per tab. `docs/style.css` shows the panel of the checked input and hides the others. The content of every panel is in the HTML of the page.
 - Beside the pages, `docs/` holds 3 files for search engines and LLM agents: `llms.txt`, `sitemap.xml` and `robots.txt`. They carry the full address of the website. A task that adds, removes or renames a page changes `llms.txt` and `sitemap.xml` in the same step.
 - A page loads nothing from another host: no font, no stylesheet, no script and no image. A link to another site is an `<a>` element.
@@ -195,8 +196,8 @@ The folder `docs/` is the public website of ActaDB. GitHub Pages serves it from 
 - The texts of the website are written in the first person, in the voice of the author. A task copies the text it is given and does not correct, shorten or reword it. A text changes only when a task gives the new text.
 - Code that a page shows from this repository is the same as in the repository. A task that changes this code changes the page in the same step.
 - A number on the website was measured. A task does not add or change a number unless the task gives it.
-- The footer of every page starts with the same 2 sentences that say what ActaDB is. They name Event Sourcing, Rust and .NET, the Dynamic Consistency Boundary (DCB) and Command Context Consistency (CCC), so that a search for these terms finds the website.
-- The footer of every page carries the date of the last change of the website, as `Last update:` followed by day, month and year. A task that changes a file under `docs/` sets this date in the footer of all 8 pages. The prompt gives the date.
+- The footer of every page starts with the same 2 sentences that say what ActaDB is. They name Event Sourcing, Rust, .NET and Java, the Dynamic Consistency Boundary (DCB) and Command Context Consistency (CCC), so that a search for these terms finds the website.
+- The footer of every page carries the date of the last change of the website, as `Last update:` followed by day, month and year. A task that changes a file under `docs/` sets this date in the footer of all 9 pages. The prompt gives the date.
 - The file rules above do not apply to `docs/`.
 
 ## Tests

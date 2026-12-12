@@ -1,6 +1,6 @@
 # ActaDB
 
-> ActaDB is an embedded event store for Event Sourcing. It is written in Rust and available for Rust and .NET. It keeps the events of an application in one file, in the order in which they were stored, and it never changes or removes one. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).
+> ActaDB is an embedded event store for Event Sourcing. It is written in Rust and available for Rust, .NET and Java. It keeps the events of an application in one file, in the order in which they were stored, and it never changes or removes one. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).
 
 ActaDB is a library. An application opens the storage file itself, and there is no server. Several instances of an application can work on the same storage file.
 
@@ -8,7 +8,7 @@ The store has two functions, query and append. A query names event types and ret
 
 An event is a position, a type and some bytes. The store never opens a payload. An event carries no tag and does not belong to a stream or to an aggregate. A read also returns a checkpoint, so that a later read gets only the events that were stored after it.
 
-ActaDB 0.1.0 is published on crates.io as `actadb` and on NuGet as `ActaDB`. It is licensed under the Apache License, Version 2.0, or the MIT license.
+ActaDB 0.1.0 is published on crates.io as `actadb`, on NuGet as `ActaDB` and on Maven Central as `dev.actadb:actadb`. It is licensed under the Apache License, Version 2.0, or the MIT license.
 
 ## Website
 
@@ -19,6 +19,7 @@ ActaDB 0.1.0 is published on crates.io as `actadb` and on NuGet as `ActaDB`. It 
 - [Personal data example](https://actadb.dev/personal-data.html): personal data is a row in an encrypted table, an event holds only the number of this row, and an erasure deletes the row while every event stays as it is, with a video of one run
 - [Insights](https://actadb.dev/insights.html): what was measured and where the limits are
 - [ActaDB for .NET](https://actadb.dev/dotnet.html): the NuGet package for C# and F#, how to install it, a function that keeps a rule in C# and in F#, and what is different in .NET
+- [ActaDB for Java](https://actadb.dev/java.html): the package on Maven Central for Java, Kotlin and Scala, how to add it, a function that keeps a rule in Java, in Kotlin and in Scala, and what is different in Java
 - [License](https://actadb.dev/license.html): the two licenses and the terms of a contribution
 
 ## Code
@@ -33,3 +34,4 @@ ActaDB 0.1.0 is published on crates.io as `actadb` and on NuGet as `ActaDB`. It 
 - [actadb on crates.io](https://crates.io/crates/actadb): the published library
 - [actadb-inspect on crates.io](https://crates.io/crates/actadb-inspect): the published tool
 - [ActaDB on NuGet](https://www.nuget.org/packages/ActaDB): the published .NET package
+- [dev.actadb:actadb on Maven Central](https://central.sonatype.com/artifact/dev.actadb/actadb): the published Java package

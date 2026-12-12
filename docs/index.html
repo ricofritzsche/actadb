@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ActaDB: an embedded event store for Event Sourcing in Rust and .NET</title>
-  <meta name="description" content="ActaDB is an embedded event store for Event Sourcing. It is written in Rust and available for Rust and .NET. It keeps the events of an application in one file, in the order in which they were stored. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).">
+  <title>ActaDB: an embedded event store for Event Sourcing in Rust, .NET and Java</title>
+  <meta name="description" content="ActaDB is an embedded event store for Event Sourcing. It is written in Rust and available for Rust, .NET and Java. It keeps the events of an application in one file, in the order in which they were stored. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).">
   <link rel="canonical" href="https://actadb.dev/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ActaDB">
-  <meta property="og:title" content="ActaDB: an embedded event store for Event Sourcing in Rust and .NET">
-  <meta property="og:description" content="ActaDB is an embedded event store for Event Sourcing. It is written in Rust and available for Rust and .NET. It keeps the events of an application in one file, in the order in which they were stored. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).">
+  <meta property="og:title" content="ActaDB: an embedded event store for Event Sourcing in Rust, .NET and Java">
+  <meta property="og:description" content="ActaDB is an embedded event store for Event Sourcing. It is written in Rust and available for Rust, .NET and Java. It keeps the events of an application in one file, in the order in which they were stored. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).">
   <meta property="og:url" content="https://actadb.dev/">
   <meta property="og:image" content="https://actadb.dev/preview.jpg">
   <link rel="describedby" href="llms.txt">
@@ -33,7 +33,7 @@
         <h1>Simply store what happened.</h1>
         <p class="lead">ActaDB is an embedded event store. It keeps the events of an application in one file, in the order in which they were stored, and it never changes or removes one.</p>
         <p class="actions"><a class="main" href="#get-started">Get started</a> <a href="how-it-works.html">See how it works</a></p>
-        <p class="note">ActaDB is written in Rust and available for <a href="#get-started">Rust</a> and <a href="dotnet.html">.NET</a>.</p>
+        <p class="note">ActaDB is written in Rust and available for <a href="#get-started">Rust</a>, <a href="dotnet.html">.NET</a> and <a href="java.html">Java</a>.</p>
       </div>
       <div>
         <ol class="ledger">
@@ -79,12 +79,14 @@ Ok(Registration::NotProcessed)</code></pre>
 
     <section class="band lemon split" id="get-started">
       <h2>Get Started</h2>
-      <p>ActaDB is young. Its version is 0.1.0, and its interface can still change. It is published on <a href="https://crates.io/crates/actadb">crates.io</a> for Rust and on <a href="https://www.nuget.org/packages/ActaDB">NuGet</a> for .NET.</p>
+      <p>ActaDB is young. Its version is 0.1.0, and its interface can still change. It is published on <a href="https://crates.io/crates/actadb">crates.io</a> for Rust, on <a href="https://www.nuget.org/packages/ActaDB">NuGet</a> for .NET and on <a href="https://central.sonatype.com/artifact/dev.actadb/actadb">Maven Central</a> for Java.</p>
       <div class="tabs">
       <input type="radio" name="get-started" id="start-rust" checked>
       <label for="start-rust">Rust</label>
       <input type="radio" name="get-started" id="start-dotnet">
       <label for="start-dotnet">.NET</label>
+      <input type="radio" name="get-started" id="start-java">
+      <label for="start-java">Java</label>
       <div class="panel">
       <p>Create a project with <code>cargo new</code> and add ActaDB to its <code>Cargo.toml</code>.</p>
       <pre><code>[dependencies]
@@ -140,6 +142,57 @@ foreach (var record in selection.Records)
 2 EmailRegistered</code></pre>
       <p>The second run stored the address again. <code>null</code> means that the append has no condition, so the store takes every event. To keep an address unique, the append needs the token of a read. The page <a href="dotnet.html">ActaDB for .NET</a> shows this in C# and F#.</p>
       </div>
+      <div class="panel">
+      <p>Create a folder with this <code>pom.xml</code>. It is a Maven project with ActaDB as its dependency.</p>
+      <pre><code>&lt;project xmlns="http://maven.apache.org/POM/4.0.0"&gt;
+  &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+  &lt;groupId&gt;example&lt;/groupId&gt;
+  &lt;artifactId&gt;start&lt;/artifactId&gt;
+  &lt;version&gt;1.0&lt;/version&gt;
+
+  &lt;properties&gt;
+    &lt;maven.compiler.source&gt;17&lt;/maven.compiler.source&gt;
+    &lt;maven.compiler.target&gt;17&lt;/maven.compiler.target&gt;
+    &lt;project.build.sourceEncoding&gt;UTF-8&lt;/project.build.sourceEncoding&gt;
+  &lt;/properties&gt;
+
+  &lt;dependencies&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;dev.actadb&lt;/groupId&gt;
+      &lt;artifactId&gt;actadb&lt;/artifactId&gt;
+      &lt;version&gt;0.1.0&lt;/version&gt;
+    &lt;/dependency&gt;
+  &lt;/dependencies&gt;
+&lt;/project&gt;</code></pre>
+      <p>This small program stores one event and reads it back. It goes into <code>src/main/java/Main.java</code>.</p>
+      <pre><code>import dev.actadb.Event;
+import dev.actadb.EventStore;
+import dev.actadb.Query;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.List;
+
+public class Main {
+    public static void main(String[] args) {
+        byte[] address = "ada@example.com".getBytes(StandardCharsets.UTF_8);
+        try (var store = <b>EventStore.open</b>(Path.of("events.redb"))) {
+            <b>store.append</b>(List.of(new Event("EmailRegistered", address)));
+
+            var selection = <b>store.query</b>(Query.eventTypes("EmailRegistered"));
+            for (var record : selection.records()) {
+                System.out.println(record.position() + " " + record.eventType());
+            }
+        }
+    }
+}</code></pre>
+      <p>Run it twice with <code>mvn -q compile exec:java -Dexec.mainClass=Main</code>. The first run prints one record.</p>
+      <pre><code>1 EmailRegistered</code></pre>
+      <p>The second run prints two.</p>
+      <pre><code>1 EmailRegistered
+2 EmailRegistered</code></pre>
+      <p>The second run stored the address again. An append with only the events has no condition, so the store takes every event. To keep an address unique, the append needs the token of a read. The page <a href="java.html">ActaDB for Java</a> shows this in Java, Kotlin and Scala.</p>
+      <p>Java 24 and newer print a warning about native access before the records. The page <a href="java.html">ActaDB for Java</a> says how to turn it off.</p>
+      </div>
       </div>
       <p>The payload is bytes. ActaDB does not look inside, so you can use JSON, MessagePack or plain text. The tool <a href="https://github.com/ricofritzsche/actadb/tree/main/crates/actadb-inspect">actadb-inspect</a> lists the records of a file, also while the application runs. With <code>--follow</code> it stays open and prints every new record. It shows MessagePack as JSON, text as text and everything else as hex.</p>
       <p>Next, read <a href="how-it-works.html">how it works</a> or run the <a href="examples.html">example</a>.</p>
@@ -152,7 +205,7 @@ foreach (var record in selection.Records)
   </main>
 
   <footer class="foot">
-    <p class="about">ActaDB is an embedded event store for Event Sourcing, written in Rust and available for Rust and .NET. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).</p>
+    <p class="about">ActaDB is an embedded event store for Event Sourcing, written in Rust and available for Rust, .NET and Java. Its conditional append follows the idea of the Dynamic Consistency Boundary (DCB) / Command Context Consistency (CCC).</p>
     <p>&copy; 2026 <a href="https://www.linkedin.com/in/ricofritzsche/">Rico Fritzsche</a><br>Last update: 12 December 2026</p>
     <nav aria-label="Footer">
       <a href="index.html">Home</a>
@@ -160,6 +213,7 @@ foreach (var record in selection.Records)
       <a href="examples.html">Examples</a>
       <a href="insights.html">Insights</a>
       <a href="dotnet.html">.NET</a>
+      <a href="java.html">Java</a>
       <a href="https://github.com/ricofritzsche/actadb">GitHub</a>
       <a href="license.html">License</a>
       <a href="https://ricofritzsche.me">Blog</a>
